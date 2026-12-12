@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de horas</title>
+<meta name="claude:search" content="Aplicativo para anotar horas de trabalho por dia, com horário fixo, horas extras e adicionais de sábado, domingo, feriado e fim de ano. Calcula o valor do dia e o total a receber no mês a partir do valor mensal. Parecido com uma planilha de ponto ou calculadora de horas extras.">
+<style>
+:root{--bg:#f2f5f6;--card:#fff;--ink:#14232b;--mute:#5b6b73;--line:#d6dfe3;--acc:#0b6e66;--accink:#fff;--soft:#e3f1ef;--danger:#a32121;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--card:#18242a;--ink:#e8f0f2;--mute:#9db0b8;--line:#2b3b43;--acc:#4fc3b6;--accink:#06201d;--soft:#173532;--danger:#ff8c8c}}
+:root[data-theme="dark"]{--bg:#10181c;--card:#18242a;--ink:#e8f0f2;--mute:#9db0b8;--line:#2b3b43;--acc:#4fc3b6;--accink:#06201d;--soft:#173532;--danger:#ff8c8c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 14px}
+h2{font-size:1rem;margin:0 0 10px}
+.hero{background:var(--acc);color:var(--accink);border-radius:14px;padding:18px;margin-bottom:14px}
+.hero .big{font-size:2.4rem;font-weight:700;line-height:1.1}
+.hero .sub{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:.82rem;color:var(--mute);gap:3px}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;width:100%}
+button{cursor:pointer;background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600;width:auto}
+button.ghost{background:transparent;color:var(--danger);border-color:var(--line);padding:4px 9px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.calc{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.9rem;color:var(--mute)}
+.calc b{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.92rem}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.8rem;color:var(--mute);font-weight:600}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td.v{font-weight:700}
+.empty{color:var(--mute);padding:12px 0}
+.hint{font-size:.82rem;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Controle de horas</h1>
+
+<section class="hero" aria-live="polite">
+  <div id="mesTxt">Total a receber</div>
+  <div class="big" id="total">R$ 0,00</div>
+  <div class="sub"><span>Horas: <b id="tH">0:00</b></span><span>Horas extras: <b id="tE">0:00</b></span><span>Dias anotados: <b id="tD">0</b></span></div>
+</section>
+
+<section class="card" id="warn" style="display:none;border-color:var(--danger)"><b>Atenção:</b> este navegador não está conseguindo guardar os dados. Use o botão <b>Baixar backup</b> no fim da página para não perder suas anotações.</section>
+
+<section class="card">
+  <h2>Seus dados</h2>
+  <div class="grid">
+    <label>Mês<input type="month" id="mes"></label>
+    <label>Valor mensal (R$)<input type="number" id="sal" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Dias de trabalho no mês<input type="number" id="dias" min="1" step="1" inputmode="numeric"></label>
+    <label>Horário fixo por dia (horas)<input type="number" id="jor" min="0.5" step="0.25" inputmode="decimal"></label>
+    <label>Intervalo padrão (min)<input type="number" id="int" min="0" step="5" inputmode="numeric"></label>
+    <label>Hora extra comum (%)<input type="number" id="a50" min="0" step="1" inputmode="numeric"></label>
+    <label>Hora extra dobrada (%)<input type="number" id="a100" min="0" step="1" inputmode="numeric"></label>
+  </div>
+  <div class="calc"><span>Valor do dia: <b id="cDia"></b></span><span>Hora: <b id="cHora"></b></span><span>Extra comum: <b id="cE50"></b></span><span>Extra dobrada: <b id="cE100"></b></span></div>
+  <p class="hint">Dia útil e sábado usam o percentual comum. Domingo, feriado e fim de ano usam o dobrado. Tudo o que passar do horário fixo vira hora extra.</p>
+</section>
+
+<section class="card">
+  <h2>Anotar um dia</h2>
+  <div class="grid">
+    <label>Data<input type="date" id="nData"></label>
+    <label>Tipo do dia<select id="nTipo"><option value="">Automático</option><option>Normal</option><option>Sábado</option><option>Domingo</option><option>Feriado</option><option>Fim de ano</option></select></label>
+    <label>Entrada<input type="time" id="nEnt"></label>
+    <label>Saída<input type="time" id="nSai"></label>
+    <label>Intervalo (min, vazio = padrão)<input type="number" id="nInt" min="0" step="5" inputmode="numeric"></label>
+  </div>
+  <p style="margin:12px 0 0"><button id="add">Salvar dia</button> <span id="msg" class="hint"></span></p>
+</section>
+
+<section class="card">
+  <h2>Dias do mês</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Data</th><th>Tipo</th><th>Horas</th><th>Extras</th><th>Valor do dia</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="empty" id="empty">Nenhum dia anotado neste mês. Preencha a data, a entrada e a saída acima.</div>
+  <p class="hint">Seus dados ficam salvos só neste aparelho e navegador, e alguns navegadores não guardam quando o arquivo é aberto direto do aparelho. Por segurança, baixe um backup de vez em quando.</p>
+  <p style="margin:10px 0 0"><button id="bk">Baixar backup</button> <button id="rsb" class="ghost" style="color:var(--ink)">Restaurar backup</button><input type="file" id="rs" accept=".json,application/json" hidden> <span id="msg2" class="hint"></span></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const def={mes:new Date().toISOString().slice(0,7),sal:2500,dias:22,jor:8,int:60,a50:50,a100:100};
+let S={cfg:{...def},rows:[]};
+try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[]}}catch(e){}
+let ok=true;
+const save=()=>{try{localStorage.setItem('horas-v1',JSON.stringify(S));ok=localStorage.getItem('horas-v1')!==null}catch(e){ok=false}$('warn').style.display=ok?'none':'block'};
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const hm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0');
+const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+const ids=['mes','sal','dias','jor','int','a50','a100'];
+ids.forEach(k=>{$(k).value=S.cfg[k];$(k).addEventListener('input',()=>{S.cfg[k]=k==='mes'?$(k).value:(parseFloat($(k).value)||0);save();render()})});
+function tipoDe(r){if(r.t)return r.t;const w=new Date(r.d+'T12:00:00').getDay();return w===6?'Sábado':w===0?'Domingo':'Normal'}
+function calcRow(r){
+  const c=S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
+  let w=mins(r.s)-mins(r.e);if(w<0)w+=1440;
+  w=Math.max(0,w-(r.i===''||r.i==null?c.int:r.i));
+  const n=Math.min(w,jorM),x=Math.max(0,w-jorM),t=tipoDe(r);
+  const dob=t==='Domingo'||t==='Feriado'||t==='Fim de ano';
+  const af=t==='Normal'?0:(t==='Sábado'?c.a50:c.a100)/100;
+  const ae=(dob?c.a100:c.a50)/100;
+  return{t,w,x,v:n/60*hora*(1+af)+x/60*hora*(1+ae)};
+}
+function render(){
+  const c=S.cfg,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
+  $('cDia').textContent=brl(dia);$('cHora').textContent=brl(hora);
+  $('cE50').textContent=brl(hora*(1+c.a50/100));$('cE100').textContent=brl(hora*(1+c.a100/100));
+  const list=S.rows.map((r,i)=>({r,i})).filter(o=>o.r.d.startsWith(c.mes)).sort((a,b)=>a.r.d<b.r.d?-1:1);
+  let tv=0,tw=0,tx=0;
+  $('rows').innerHTML=list.map(({r,i})=>{const k=calcRow(r);tv+=k.v;tw+=k.w;tx+=k.x;
+    const d=r.d.split('-').reverse().slice(0,2).join('/');
+    return `<tr><td>${d}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
+  $('empty').style.display=list.length?'none':'block';
+  $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=list.length;
+  const [y,m]=c.mes.split('-');$('mesTxt').textContent=c.mes?'Total a receber em '+m+'/'+y:'Total a receber';
+}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;S.rows.splice(+b.dataset.i,1);save();render()});
+$('add').addEventListener('click',()=>{
+  const d=$('nData').value,e=$('nEnt').value,s=$('nSai').value;
+  if(!d||!e||!s){$('msg').textContent='Preencha a data, a entrada e a saída.';return}
+  const iv=$('nInt').value;
+  S.rows=S.rows.filter(r=>r.d!==d);
+  S.rows.push({d,t:$('nTipo').value,e,s,i:iv===''?'':+iv});
+  S.cfg.mes=d.slice(0,7);$('mes').value=S.cfg.mes;
+  $('nEnt').value=$('nSai').value=$('nInt').value='';$('nTipo').value='';
+  $('msg').textContent='Dia salvo.';save();render();
+});
+$('bk').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup-controle-horas.json';document.body.appendChild(a);a.click();a.remove();$('msg2').textContent='Backup baixado.'});
+$('rsb').addEventListener('click',()=>$('rs').click());
+$('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
+render();
+</script>
+</body>
+</html>
