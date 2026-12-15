@@ -61,6 +61,8 @@ td.v{font-weight:700}
     <div class="stat"><span>Horas extras</span><b id="vX">R$ 0,00</b></div>
     <div class="stat"><span>Já recebi</span><b id="vR">R$ 0,00</b></div>
     <div class="stat"><span id="lF">Falta receber</span><b id="vF">R$ 0,00</b></div>
+    <div class="stat"><span>Falta das horas normais</span><b id="vFN">R$ 0,00</b></div>
+    <div class="stat"><span>Falta das horas extras</span><b id="vFX">R$ 0,00</b></div>
   </div>
 </section>
 
@@ -98,6 +100,7 @@ td.v{font-weight:700}
   <div class="grid">
     <label>Data do recebimento<input type="date" id="pD"></label>
     <label>Valor recebido (R$)<input type="number" id="pV" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Tipo do pagamento<select id="pT"><option value="g">Geral (sem separar)</option><option value="n">Horas normais</option><option value="x">Horas extras</option></select></label>
   </div>
   <p style="margin:12px 0 0"><button id="pAdd">Salvar recebimento</button> <span id="pMsg" class="hint"></span></p>
   <div class="scroll"><table style="min-width:0"><tbody id="pRows"></tbody></table></div>
@@ -150,9 +153,10 @@ function render(){
   $('empty').style.display=list.length?'none':'block';
   $('vN').textContent=brl(tn);$('vX').textContent=brl(tvx);
   const pl=S.pay.map((p,i)=>({p,i})).filter(o=>o.p.m===c.mes);
-  const rec=pl.reduce((a,o)=>a+o.p.v,0),fal=tv-rec;
+  const rec=pl.reduce((a,o)=>a+o.p.v,0),fal=tv-rec,rn=pl.filter(o=>o.p.t==='n').reduce((a,o)=>a+o.p.v,0),rx=pl.filter(o=>o.p.t==='x').reduce((a,o)=>a+o.p.v,0);
+  $('vFN').textContent=brl(tn-rn);$('vFX').textContent=brl(tvx-rx);
   $('vR').textContent=brl(rec);$('lF').textContent=fal<0?'Recebido a mais':'Falta receber';$('vF').textContent=brl(Math.abs(fal));
-  $('pRows').innerHTML=pl.length?pl.map(({p,i})=>`<tr><td>${p.d.split('-').reverse().join('/')}</td><td class="v">${brl(p.v)}</td><td><button class="ghost" data-p="${i}" aria-label="Apagar recebimento">Apagar</button></td></tr>`).join(''):'<tr><td class="empty">Nenhum recebimento anotado neste mês.</td></tr>';
+  $('pRows').innerHTML=pl.length?pl.map(({p,i})=>`<tr><td>${p.d.split('-').reverse().join('/')}</td><td>${{n:'Horas normais',x:'Horas extras'}[p.t]||'Geral'}</td><td class="v">${brl(p.v)}</td><td><button class="ghost" data-p="${i}" aria-label="Apagar recebimento">Apagar</button></td></tr>`).join(''):'<tr><td class="empty">Nenhum recebimento anotado neste mês.</td></tr>';
   $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=list.length;
   const [y,m]=c.mes.split('-');$('mesTxt').textContent=c.mes?'Total a receber em '+m+'/'+y:'Total a receber';
 }
@@ -172,7 +176,7 @@ $('rsb').addEventListener('click',()=>$('rs').click());
 $('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
 $('pRows').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.pay.splice(+b.dataset.p,1);save();render()});
 $('pAdd').addEventListener('click',()=>{const v=parseFloat($('pV').value);if(!(v>0)){$('pMsg').textContent='Digite o valor recebido.';return}
-  const d=$('pD').value||new Date().toISOString().slice(0,10);S.pay.push({m:S.cfg.mes,d,v});$('pV').value=$('pD').value='';$('pMsg').textContent='Recebimento salvo.';save();render()});
+  const d=$('pD').value||new Date().toISOString().slice(0,10);S.pay.push({m:S.cfg.mes,d,v,t:$('pT').value});$('pV').value=$('pD').value='';$('pMsg').textContent='Recebimento salvo.';save();render()});
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
