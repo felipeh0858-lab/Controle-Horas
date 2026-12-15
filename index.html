@@ -36,16 +36,32 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 td.v{font-weight:700}
 .empty{color:var(--mute);padding:12px 0}
 .hint{font-size:.82rem;color:var(--mute);margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{margin:4px 0 14px}
+.top button{margin-bottom:10px;white-space:nowrap}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat span{font-size:.82rem;color:var(--mute)}
+.stat b{font-size:1.15rem}
 </style>
 </head>
 <body>
 <main>
-<h1>Controle de horas</h1>
+<div class="top"><h1>Controle de horas</h1><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
 
 <section class="hero" aria-live="polite">
   <div id="mesTxt">Total a receber</div>
   <div class="big" id="total">R$ 0,00</div>
   <div class="sub"><span>Horas: <b id="tH">0:00</b></span><span>Horas extras: <b id="tE">0:00</b></span><span>Dias anotados: <b id="tD">0</b></span></div>
+</section>
+
+<section class="card">
+  <h2>Resumo do mês</h2>
+  <div class="grid">
+    <div class="stat"><span>Horas normais</span><b id="vN">R$ 0,00</b></div>
+    <div class="stat"><span>Horas extras</span><b id="vX">R$ 0,00</b></div>
+    <div class="stat"><span>Já recebi</span><b id="vR">R$ 0,00</b></div>
+    <div class="stat"><span id="lF">Falta receber</span><b id="vF">R$ 0,00</b></div>
+  </div>
 </section>
 
 <section class="card" id="warn" style="display:none;border-color:var(--danger)"><b>Atenção:</b> este navegador não está conseguindo guardar os dados. Use o botão <b>Baixar backup</b> no fim da página para não perder suas anotações.</section>
@@ -78,6 +94,16 @@ td.v{font-weight:700}
 </section>
 
 <section class="card">
+  <h2>Recebimentos do mês</h2>
+  <div class="grid">
+    <label>Data do recebimento<input type="date" id="pD"></label>
+    <label>Valor recebido (R$)<input type="number" id="pV" min="0" step="0.01" inputmode="decimal"></label>
+  </div>
+  <p style="margin:12px 0 0"><button id="pAdd">Salvar recebimento</button> <span id="pMsg" class="hint"></span></p>
+  <div class="scroll"><table style="min-width:0"><tbody id="pRows"></tbody></table></div>
+</section>
+
+<section class="card">
   <h2>Dias do mês</h2>
   <div class="scroll"><table>
     <thead><tr><th>Data</th><th>Tipo</th><th>Horas</th><th>Extras</th><th>Valor do dia</th><th></th></tr></thead>
@@ -91,8 +117,8 @@ td.v{font-weight:700}
 <script>
 const $=id=>document.getElementById(id);
 const def={mes:new Date().toISOString().slice(0,7),sal:2500,dias:22,jor:8,int:60,a50:50,a100:100};
-let S={cfg:{...def},rows:[]};
-try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[]}}catch(e){}
+let S={cfg:{...def},rows:[],pay:[]};
+try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[]}}catch(e){}
 let ok=true;
 const save=()=>{try{localStorage.setItem('horas-v1',JSON.stringify(S));ok=localStorage.getItem('horas-v1')!==null}catch(e){ok=false}$('warn').style.display=ok?'none':'block'};
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -109,18 +135,24 @@ function calcRow(r){
   const dob=t==='Domingo'||t==='Feriado'||t==='Fim de ano';
   const af=t==='Normal'?0:(t==='Sábado'?c.a50:c.a100)/100;
   const ae=(dob?c.a100:c.a50)/100;
-  return{t,w,x,v:n/60*hora*(1+af)+x/60*hora*(1+ae)};
+  const vn=n/60*hora*(1+af),vx=x/60*hora*(1+ae);
+  return{t,w,x,vn,vx,v:vn+vx};
 }
 function render(){
   const c=S.cfg,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
   $('cDia').textContent=brl(dia);$('cHora').textContent=brl(hora);
   $('cE50').textContent=brl(hora*(1+c.a50/100));$('cE100').textContent=brl(hora*(1+c.a100/100));
   const list=S.rows.map((r,i)=>({r,i})).filter(o=>o.r.d.startsWith(c.mes)).sort((a,b)=>a.r.d<b.r.d?-1:1);
-  let tv=0,tw=0,tx=0;
-  $('rows').innerHTML=list.map(({r,i})=>{const k=calcRow(r);tv+=k.v;tw+=k.w;tx+=k.x;
+  let tv=0,tw=0,tx=0,tn=0,tvx=0;
+  $('rows').innerHTML=list.map(({r,i})=>{const k=calcRow(r);tv+=k.v;tw+=k.w;tx+=k.x;tn+=k.vn;tvx+=k.vx;
     const d=r.d.split('-').reverse().slice(0,2).join('/');
     return `<tr><td>${d}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
   $('empty').style.display=list.length?'none':'block';
+  $('vN').textContent=brl(tn);$('vX').textContent=brl(tvx);
+  const pl=S.pay.map((p,i)=>({p,i})).filter(o=>o.p.m===c.mes);
+  const rec=pl.reduce((a,o)=>a+o.p.v,0),fal=tv-rec;
+  $('vR').textContent=brl(rec);$('lF').textContent=fal<0?'Recebido a mais':'Falta receber';$('vF').textContent=brl(Math.abs(fal));
+  $('pRows').innerHTML=pl.length?pl.map(({p,i})=>`<tr><td>${p.d.split('-').reverse().join('/')}</td><td class="v">${brl(p.v)}</td><td><button class="ghost" data-p="${i}" aria-label="Apagar recebimento">Apagar</button></td></tr>`).join(''):'<tr><td class="empty">Nenhum recebimento anotado neste mês.</td></tr>';
   $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=list.length;
   const [y,m]=c.mes.split('-');$('mesTxt').textContent=c.mes?'Total a receber em '+m+'/'+y:'Total a receber';
 }
@@ -137,7 +169,16 @@ $('add').addEventListener('click',()=>{
 });
 $('bk').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup-controle-horas.json';document.body.appendChild(a);a.click();a.remove();$('msg2').textContent='Backup baixado.'});
 $('rsb').addEventListener('click',()=>$('rs').click());
-$('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
+$('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
+$('pRows').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.pay.splice(+b.dataset.p,1);save();render()});
+$('pAdd').addEventListener('click',()=>{const v=parseFloat($('pV').value);if(!(v>0)){$('pMsg').textContent='Digite o valor recebido.';return}
+  const d=$('pD').value||new Date().toISOString().slice(0,10);S.pay.push({m:S.cfg.mes,d,v});$('pV').value=$('pD').value='';$('pMsg').textContent='Recebimento salvo.';save();render()});
+const rootEl=document.documentElement;
+const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
+try{const t=localStorage.getItem('horas-tema');if(t)rootEl.setAttribute('data-theme',t)}catch(e){}
+lbl();
+$('tema').addEventListener('click',()=>{const n=eff()==='dark'?'light':'dark';rootEl.setAttribute('data-theme',n);try{localStorage.setItem('horas-tema',n)}catch(e){}lbl()});
 render();
 </script>
 </body>
