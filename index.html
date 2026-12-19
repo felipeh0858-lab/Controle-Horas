@@ -246,12 +246,12 @@ function buildFull(){
     return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.w-k.x)}</td><td>${hm(k.x)}</td><td>${brl(k.vn)}</td><td>${brl(k.vx)}</td><td>${brl(k.v)}</td></tr>`}).join('');
   const cl=chList(),ct=cl.reduce((a,o)=>a+o.h.v,0);
   const cr=cl.map(({h})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td colspan="6">${esc(h.l||h.n||'')}</td><td>${brl(h.v)}</td></tr>`).join('');
-  const rec=S.pay.filter(p=>p.m===c.mes).reduce((a,p)=>a+p.v,0);
+  const pm=S.pay.filter(p=>p.m===c.mes),rec=pm.reduce((a,p)=>a+p.v,0),rn=pm.filter(p=>p.t==='n').reduce((a,p)=>a+p.v,0),rx=pm.filter(p=>p.t==='x').reduce((a,p)=>a+p.v,0);
   const lin=(t,v)=>`<tr><td colspan="7">${t}</td><td>${brl(v)}</td></tr>`;
   $('rel').innerHTML=`<h1>Relatório do mês</h1><div>${m?'Mês: '+m+'/'+y:''}</div>`+
   `<h2>Horas</h2><table><thead><tr><th>Dia</th><th>Tipo</th><th>Horas trab.</th><th>Horas normais</th><th>Horas extras</th><th>Valor normais</th><th>Valor extras</th><th>Valor do dia</th></tr></thead><tbody>${dr||'<tr><td colspan="8">Nenhum dia anotado.</td></tr>'}</tbody><tfoot><tr><td colspan="2">Total</td><td>${hm(tw)}</td><td>${hm(tw-tx)}</td><td>${hm(tx)}</td><td>${brl(tn)}</td><td>${brl(tvx)}</td><td>${brl(tv)}</td></tr></tfoot></table>`+
   `<h2>Chamados</h2><table><thead><tr><th>Dia</th><th colspan="6">Local</th><th>Valor</th></tr></thead><tbody>${cr||'<tr><td colspan="8">Nenhum chamado anotado.</td></tr>'}</tbody><tfoot>${lin('Total ('+cl.length+(cl.length===1?' chamado)':' chamados)'),ct)}</tfoot></table>`+
-  `<h2>Resumo</h2><table><tbody>${lin('Total das horas',tv)}${lin('Já recebido (horas)',rec)}${lin('Falta receber (horas)',tv-rec)}${lin('Total dos chamados',ct)}${lin('Total geral (horas + chamados)',tv+ct)}</tbody></table>`;
+  `<h2>Resumo: o que tem a receber</h2><table><tbody>${lin('Horas normais',tn)}${lin('Horas extras',tvx)}${lin('Chamados',ct)}${lin('Total geral (horas normais + horas extras + chamados)',tv+ct)}</tbody></table><h2>Recebimentos das horas</h2><table><tbody>${lin('Já recebido',rec)}${lin('Falta das horas normais',tn-rn)}${lin('Falta das horas extras',tvx-rx)}${lin('Falta receber (horas)',tv-rec)}</tbody></table>`;
 }
 $('pdf2').addEventListener('click',()=>{buildFull();window.print()});
 const rootEl=document.documentElement;
