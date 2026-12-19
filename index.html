@@ -42,6 +42,11 @@ td.v{font-weight:700}
 .stat{display:flex;flex-direction:column;gap:2px}
 .stat span{font-size:.82rem;color:var(--mute)}
 .stat b{font-size:1.15rem}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tabs button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+#rel{display:none}
+@media print{body>main{display:none}body{background:#fff}#rel{display:block;color:#000;font-family:Arial,sans-serif;padding:0}#rel h1{font-size:18pt;margin:0 0 6px}#rel table{min-width:0;width:100%;border-collapse:collapse;margin-top:10px}#rel th,#rel td{border:1px solid #999;padding:6px;color:#000;text-align:left}#rel th:last-child,#rel td:last-child{text-align:right}#rel tfoot td{font-weight:700}#rel h2{font-size:13pt;margin:16px 0 4px}#rel table{font-size:10pt}}
 </style>
 </head>
 <body>
@@ -51,9 +56,12 @@ td.v{font-weight:700}
 <section class="hero" aria-live="polite">
   <div id="mesTxt">Total a receber</div>
   <div class="big" id="total">R$ 0,00</div>
-  <div class="sub"><span>Horas: <b id="tH">0:00</b></span><span>Horas extras: <b id="tE">0:00</b></span><span>Dias anotados: <b id="tD">0</b></span></div>
+  <div class="sub"><span>Horas: <b id="tH">0:00</b></span><span>Horas extras: <b id="tE">0:00</b></span><span>Dias anotados: <b id="tD">0</b></span><span>Chamados: <b id="tC">0</b> · <b id="tCV">R$ 0,00</b></span></div>
 </section>
 
+<div class="tabs"><button id="tabH" class="on">Horas</button><button id="tabC">Chamados</button></div>
+
+<div id="abaH">
 <section class="card">
   <h2>Resumo do mês</h2>
   <div class="grid">
@@ -64,6 +72,7 @@ td.v{font-weight:700}
     <div class="stat"><span>Falta das horas normais</span><b id="vFN">R$ 0,00</b></div>
     <div class="stat"><span>Falta das horas extras</span><b id="vFX">R$ 0,00</b></div>
   </div>
+  <p style="margin:12px 0 0"><button id="pdf2">Salvar tudo em PDF</button></p>
 </section>
 
 <section class="card" id="warn" style="display:none;border-color:var(--danger)"><b>Atenção:</b> este navegador não está conseguindo guardar os dados. Use o botão <b>Baixar backup</b> no fim da página para não perder suas anotações.</section>
@@ -80,7 +89,7 @@ td.v{font-weight:700}
     <label>Hora extra dobrada (%)<input type="number" id="a100" min="0" step="1" inputmode="numeric"></label>
   </div>
   <div class="calc"><span>Valor do dia: <b id="cDia"></b></span><span>Hora: <b id="cHora"></b></span><span>Extra comum: <b id="cE50"></b></span><span>Extra dobrada: <b id="cE100"></b></span></div>
-  <p class="hint">Dia útil e sábado usam o percentual comum. Domingo, feriado e fim de ano usam o dobrado. Tudo o que passar do horário fixo vira hora extra.</p>
+  <p class="hint">Dia útil usa o percentual comum. No sábado, todas as horas contam como horas extras, com o percentual comum. Domingo, feriado e fim de ano usam o dobrado. Nos outros dias, o que passar do horário fixo vira hora extra.</p>
 </section>
 
 <section class="card">
@@ -116,25 +125,56 @@ td.v{font-weight:700}
   <p class="hint">Seus dados ficam salvos só neste aparelho e navegador, e alguns navegadores não guardam quando o arquivo é aberto direto do aparelho. Por segurança, baixe um backup de vez em quando.</p>
   <p style="margin:10px 0 0"><button id="bk">Baixar backup</button> <button id="rsb" class="ghost" style="color:var(--ink)">Restaurar backup</button><input type="file" id="rs" accept=".json,application/json" hidden> <span id="msg2" class="hint"></span></p>
 </section>
+</div>
+
+<div id="abaC" hidden>
+<section class="card">
+  <h2>Anotar um chamado</h2>
+  <div class="grid">
+    <label>Mês<input type="month" id="cMes"></label>
+    <label>Valor de cada chamado (R$)<input type="number" id="cham" min="0" step="0.01" inputmode="decimal"></label>
+    <label>Nome do local<input type="text" id="cLocal" maxlength="80"></label>
+    <label>Dia<input type="date" id="cData"></label>
+    <label>Valor deste chamado (R$)<input type="number" id="cVal" min="0" step="0.01" inputmode="decimal"></label>
+  </div>
+  <p style="margin:12px 0 0"><button id="cAdd">Salvar chamado</button> <span id="cMsg" class="hint"></span></p>
+  <p class="hint">Se deixar o valor deste chamado vazio, vale o valor de cada chamado. Os chamados não entram no cálculo das horas.</p>
+</section>
+
+<section class="card">
+  <h2>Chamados do mês</h2>
+  <p style="margin:0 0 8px"><b id="cTot">0 chamados · R$ 0,00</b></p>
+  <div class="scroll"><table>
+    <thead><tr><th>Dia</th><th>Local</th><th>Valor</th><th></th></tr></thead>
+    <tbody id="cRows"></tbody>
+  </table></div>
+  <div class="empty" id="cEmpty">Nenhum chamado anotado neste mês.</div>
+  <p style="margin:12px 0 0"><button id="pdf">Salvar tudo em PDF</button></p>
+  <p class="hint">O PDF traz tudo do mês: as horas dia a dia, os chamados e o resumo. Ao tocar, abre a janela de impressão: escolha "Salvar como PDF" como destino e depois envie o arquivo.</p>
+</section>
+</div>
 </main>
+<div id="rel"></div>
 <script>
 const $=id=>document.getElementById(id);
-const def={mes:new Date().toISOString().slice(0,7),sal:2500,dias:22,jor:8,int:60,a50:50,a100:100};
-let S={cfg:{...def},rows:[],pay:[]};
-try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[]}}catch(e){}
+const def={mes:new Date().toISOString().slice(0,7),sal:2500,dias:22,jor:8,int:60,a50:50,a100:100,cham:200};
+let S={cfg:{...def},rows:[],pay:[],ch:[]};
+try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];S.ch=x.ch||[]}}catch(e){}
 let ok=true;
 const save=()=>{try{localStorage.setItem('horas-v1',JSON.stringify(S));ok=localStorage.getItem('horas-v1')!==null}catch(e){ok=false}$('warn').style.display=ok?'none':'block'};
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const chList=()=>S.ch.map((h,i)=>({h,i})).filter(o=>o.h.d.startsWith(S.cfg.mes)).sort((a,b)=>a.h.d<b.h.d?-1:1);
 const hm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0');
 const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
-const ids=['mes','sal','dias','jor','int','a50','a100'];
+const ids=['mes','sal','dias','jor','int','a50','a100','cham'];
 ids.forEach(k=>{$(k).value=S.cfg[k];$(k).addEventListener('input',()=>{S.cfg[k]=k==='mes'?$(k).value:(parseFloat($(k).value)||0);save();render()})});
 function tipoDe(r){if(r.t)return r.t;const w=new Date(r.d+'T12:00:00').getDay();return w===6?'Sábado':w===0?'Domingo':'Normal'}
 function calcRow(r){
   const c=S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
   let w=mins(r.s)-mins(r.e);if(w<0)w+=1440;
   w=Math.max(0,w-(r.i===''||r.i==null?c.int:r.i));
-  const n=Math.min(w,jorM),x=Math.max(0,w-jorM),t=tipoDe(r);
+  const t=tipoDe(r),sab=t==='Sábado',n=sab?0:Math.min(w,jorM),x=sab?w:Math.max(0,w-jorM);
   const dob=t==='Domingo'||t==='Feriado'||t==='Fim de ano';
   const af=t==='Normal'?0:(t==='Sábado'?c.a50:c.a100)/100;
   const ae=(dob?c.a100:c.a50)/100;
@@ -151,6 +191,12 @@ function render(){
     const d=r.d.split('-').reverse().slice(0,2).join('/');
     return `<tr><td>${d}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
   $('empty').style.display=list.length?'none':'block';
+  const cl=chList(),ctot=cl.reduce((a,o)=>a+o.h.v,0);
+  $('mes').value=c.mes;$('cMes').value=c.mes;$('cVal').placeholder='Padrão '+brl(c.cham);
+  $('tC').textContent=cl.length;$('tCV').textContent=brl(ctot);
+  $('cTot').textContent=cl.length+(cl.length===1?' chamado · ':' chamados · ')+brl(ctot);
+  $('cRows').innerHTML=cl.map(({h,i})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td>${esc(h.l||h.n||'')}</td><td class="v">${brl(h.v)}</td><td><button class="ghost" data-c="${i}" aria-label="Apagar chamado">Apagar</button></td></tr>`).join('');
+  $('cEmpty').style.display=cl.length?'none':'block';
   $('vN').textContent=brl(tn);$('vX').textContent=brl(tvx);
   const pl=S.pay.map((p,i)=>({p,i})).filter(o=>o.p.m===c.mes);
   const rec=pl.reduce((a,o)=>a+o.p.v,0),fal=tv-rec,rn=pl.filter(o=>o.p.t==='n').reduce((a,o)=>a+o.p.v,0),rx=pl.filter(o=>o.p.t==='x').reduce((a,o)=>a+o.p.v,0);
@@ -173,10 +219,41 @@ $('add').addEventListener('click',()=>{
 });
 $('bk').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup-controle-horas.json';document.body.appendChild(a);a.click();a.remove();$('msg2').textContent='Backup baixado.'});
 $('rsb').addEventListener('click',()=>$('rs').click());
-$('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
+$('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];S.ch=x.ch||[];ids.forEach(k=>{$(k).value=S.cfg[k]});save();render();$('msg2').textContent='Backup restaurado.'}catch(err){$('msg2').textContent='Arquivo inválido.'}};r.readAsText(f)});
 $('pRows').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.pay.splice(+b.dataset.p,1);save();render()});
 $('pAdd').addEventListener('click',()=>{const v=parseFloat($('pV').value);if(!(v>0)){$('pMsg').textContent='Digite o valor recebido.';return}
   const d=$('pD').value||new Date().toISOString().slice(0,10);S.pay.push({m:S.cfg.mes,d,v,t:$('pT').value});$('pV').value=$('pD').value='';$('pMsg').textContent='Recebimento salvo.';save();render()});
+const showTab=t=>{$('abaH').hidden=t!=='H';$('abaC').hidden=t!=='C';$('tabH').classList.toggle('on',t==='H');$('tabC').classList.toggle('on',t==='C')};
+$('tabH').addEventListener('click',()=>showTab('H'));
+$('tabC').addEventListener('click',()=>showTab('C'));
+$('cMes').addEventListener('input',()=>{S.cfg.mes=$('cMes').value;save();render()});
+$('cRows').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S.ch.splice(+b.dataset.c,1);save();render()});
+$('cAdd').addEventListener('click',()=>{const l=$('cLocal').value.trim(),d=$('cData').value;
+  if(!d||!l){$('cMsg').textContent='Preencha o local e o dia.';return}
+  const vv=$('cVal').value,v=vv===''?S.cfg.cham:(parseFloat(vv)||0);
+  S.ch.push({l,d,v});S.cfg.mes=d.slice(0,7);$('cLocal').value=$('cVal').value='';$('cMsg').textContent='Chamado salvo.';save();render()});
+$('pdf').addEventListener('click',()=>{
+  const cl=chList(),tot=cl.reduce((a,o)=>a+o.h.v,0),[y,m]=(S.cfg.mes||'').split('-');
+  const rows=cl.map(({h})=>`<tr><td>${h.d.split('-').reverse().join('/')}</td><td>${esc(h.l||h.n||'')}</td><td>${brl(h.v)}</td></tr>`).join('');
+  $('rel').innerHTML=`<h1>Relatório de chamados</h1><div>${m?'Mês: '+m+'/'+y:''}</div><table><thead><tr><th>Dia</th><th>Local</th><th>Valor</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2">Total (${cl.length} ${cl.length===1?'chamado':'chamados'})</td><td>${brl(tot)}</td></tr></tfoot></table>`;
+  buildFull();window.print();
+});
+function buildFull(){
+  const c=S.cfg,[y,m]=(c.mes||'').split('-');
+  const list=S.rows.filter(r=>r.d.startsWith(c.mes)).sort((a,b)=>a.d<b.d?-1:1);
+  let tw=0,tx=0,tn=0,tvx=0,tv=0;
+  const dr=list.map(r=>{const k=calcRow(r);tw+=k.w;tx+=k.x;tn+=k.vn;tvx+=k.vx;tv+=k.v;
+    return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.w-k.x)}</td><td>${hm(k.x)}</td><td>${brl(k.vn)}</td><td>${brl(k.vx)}</td><td>${brl(k.v)}</td></tr>`}).join('');
+  const cl=chList(),ct=cl.reduce((a,o)=>a+o.h.v,0);
+  const cr=cl.map(({h})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td colspan="6">${esc(h.l||h.n||'')}</td><td>${brl(h.v)}</td></tr>`).join('');
+  const rec=S.pay.filter(p=>p.m===c.mes).reduce((a,p)=>a+p.v,0);
+  const lin=(t,v)=>`<tr><td colspan="7">${t}</td><td>${brl(v)}</td></tr>`;
+  $('rel').innerHTML=`<h1>Relatório do mês</h1><div>${m?'Mês: '+m+'/'+y:''}</div>`+
+  `<h2>Horas</h2><table><thead><tr><th>Dia</th><th>Tipo</th><th>Horas trab.</th><th>Horas normais</th><th>Horas extras</th><th>Valor normais</th><th>Valor extras</th><th>Valor do dia</th></tr></thead><tbody>${dr||'<tr><td colspan="8">Nenhum dia anotado.</td></tr>'}</tbody><tfoot><tr><td colspan="2">Total</td><td>${hm(tw)}</td><td>${hm(tw-tx)}</td><td>${hm(tx)}</td><td>${brl(tn)}</td><td>${brl(tvx)}</td><td>${brl(tv)}</td></tr></tfoot></table>`+
+  `<h2>Chamados</h2><table><thead><tr><th>Dia</th><th colspan="6">Local</th><th>Valor</th></tr></thead><tbody>${cr||'<tr><td colspan="8">Nenhum chamado anotado.</td></tr>'}</tbody><tfoot>${lin('Total ('+cl.length+(cl.length===1?' chamado)':' chamados)'),ct)}</tfoot></table>`+
+  `<h2>Resumo</h2><table><tbody>${lin('Total das horas',tv)}${lin('Já recebido (horas)',rec)}${lin('Falta receber (horas)',tv-rec)}${lin('Total dos chamados',ct)}${lin('Total geral (horas + chamados)',tv+ct)}</tbody></table>`;
+}
+$('pdf2').addEventListener('click',()=>{buildFull();window.print()});
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
