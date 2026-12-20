@@ -89,7 +89,7 @@ td.v{font-weight:700}
     <label>Hora extra dobrada (%)<input type="number" id="a100" min="0" step="1" inputmode="numeric"></label>
   </div>
   <div class="calc"><span>Valor do dia: <b id="cDia"></b></span><span>Hora: <b id="cHora"></b></span><span>Extra comum: <b id="cE50"></b></span><span>Extra dobrada: <b id="cE100"></b></span></div>
-  <p class="hint">Dia útil usa o percentual comum. No sábado, todas as horas contam como horas extras, com o percentual comum. Domingo, feriado e fim de ano usam o dobrado. Nos outros dias, o que passar do horário fixo vira hora extra.</p>
+  <p class="hint">Em sábado, domingo, feriado e fim de ano, todas as horas contam como horas extras: no sábado com o percentual comum, e no domingo, feriado e fim de ano com o dobrado. Nos dias normais, o que passar do horário fixo vira hora extra.</p>
 </section>
 
 <section class="card">
@@ -174,7 +174,7 @@ function calcRow(r){
   const c=S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
   let w=mins(r.s)-mins(r.e);if(w<0)w+=1440;
   w=Math.max(0,w-(r.i===''||r.i==null?c.int:r.i));
-  const t=tipoDe(r),sab=t==='Sábado',n=sab?0:Math.min(w,jorM),x=sab?w:Math.max(0,w-jorM);
+  const t=tipoDe(r),esp=t!=='Normal',n=esp?0:Math.min(w,jorM),x=esp?w:Math.max(0,w-jorM);
   const dob=t==='Domingo'||t==='Feriado'||t==='Fim de ano';
   const af=t==='Normal'?0:(t==='Sábado'?c.a50:c.a100)/100;
   const ae=(dob?c.a100:c.a50)/100;
