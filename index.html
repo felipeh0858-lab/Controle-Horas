@@ -89,19 +89,26 @@ td.v{font-weight:700}
     <label>Hora extra dobrada (%)<input type="number" id="a100" min="0" step="1" inputmode="numeric"></label>
   </div>
   <div class="calc"><span>Valor do dia: <b id="cDia"></b></span><span>Hora: <b id="cHora"></b></span><span>Extra comum: <b id="cE50"></b></span><span>Extra dobrada: <b id="cE100"></b></span></div>
-  <p class="hint">Em sábado, domingo, feriado e fim de ano, todas as horas contam como horas extras: no sábado com o percentual comum, e no domingo, feriado e fim de ano com o dobrado. Nos dias normais, o que passar do horário fixo vira hora extra.</p>
+  <p class="hint">Em cada dia você escolhe o tipo de pagamento. Horário normal: o que passar do horário fixo vira hora extra com o percentual comum. 50% ou 100%: todas as horas do dia contam como horas extras com esse percentual (comum ou dobrado).</p>
 </section>
 
 <section class="card">
-  <h2>Anotar um dia</h2>
+  <h2>Anotar um dia ou um trabalho extra</h2>
   <div class="grid">
     <label>Data<input type="date" id="nData"></label>
-    <label>Tipo do dia<select id="nTipo"><option value="">Automático</option><option>Normal</option><option>Sábado</option><option>Domingo</option><option>Feriado</option><option>Fim de ano</option></select></label>
+    <label>Tipo de pagamento do dia<select id="nTipo"><option value="Normal">Horário normal</option><option value="50%">50%</option><option value="100%">100%</option></select></label>
     <label>Entrada<input type="time" id="nEnt"></label>
     <label>Saída<input type="time" id="nSai"></label>
     <label>Intervalo (min, vazio = padrão)<input type="number" id="nInt" min="0" step="5" inputmode="numeric"></label>
   </div>
+  <h3 style="font-size:.92rem;margin:16px 0 8px">Trabalho extra no mesmo dia (opcional)</h3>
+  <div class="grid">
+    <label>Entrada do extra<input type="time" id="xEnt"></label>
+    <label>Saída do extra<input type="time" id="xSai"></label>
+    <label>Tipo do extra<select id="xTipo"><option value="50%">50%</option><option value="100%">100%</option></select></label>
+  </div>
   <p style="margin:12px 0 0"><button id="add">Salvar dia</button> <span id="msg" class="hint"></span></p>
+  <p class="hint">O trabalho extra é opcional: preencha a entrada e a saída dele e escolha 50% ou 100%. Ele é salvo junto com o dia, como uma linha separada, e todas as horas dele contam como horas extras.</p>
 </section>
 
 <section class="card">
@@ -118,7 +125,7 @@ td.v{font-weight:700}
 <section class="card">
   <h2>Dias do mês</h2>
   <div class="scroll"><table>
-    <thead><tr><th>Data</th><th>Tipo</th><th>Horas</th><th>Extras</th><th>Valor do dia</th><th></th></tr></thead>
+    <thead><tr><th>Data</th><th>Tipo</th><th>Horário</th><th>Horas</th><th>Extras</th><th>Valor</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
   <div class="empty" id="empty">Nenhum dia anotado neste mês. Preencha a data, a entrada e a saída acima.</div>
@@ -169,13 +176,13 @@ const hm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0');
 const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const ids=['mes','sal','dias','jor','int','a50','a100','cham'];
 ids.forEach(k=>{$(k).value=S.cfg[k];$(k).addEventListener('input',()=>{S.cfg[k]=k==='mes'?$(k).value:(parseFloat($(k).value)||0);save();render()})});
-function tipoDe(r){if(r.t)return r.t;const w=new Date(r.d+'T12:00:00').getDay();return w===6?'Sábado':w===0?'Domingo':'Normal'}
+function tipoDe(r){const m={'Sábado':'50%','Domingo':'100%','Feriado':'100%','Fim de ano':'100%','Normal':'Normal','50%':'50%','100%':'100%'};if(r.t&&m[r.t])return m[r.t];const w=new Date(r.d+'T12:00:00').getDay();return w===6?'50%':w===0?'100%':'Normal'}
 function calcRow(r){
   const c=S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
   let w=mins(r.s)-mins(r.e);if(w<0)w+=1440;
   w=Math.max(0,w-(r.i===''||r.i==null?c.int:r.i));
   const t=tipoDe(r),esp=t!=='Normal',n=esp?0:Math.min(w,jorM),x=esp?w:Math.max(0,w-jorM);
-  const dob=t==='Domingo'||t==='Feriado'||t==='Fim de ano';
+  const dob=t==='100%';
   const af=t==='Normal'?0:(t==='Sábado'?c.a50:c.a100)/100;
   const ae=(dob?c.a100:c.a50)/100;
   const vn=n/60*hora*(1+af),vx=x/60*hora*(1+ae);
@@ -189,7 +196,7 @@ function render(){
   let tv=0,tw=0,tx=0,tn=0,tvx=0;
   $('rows').innerHTML=list.map(({r,i})=>{const k=calcRow(r);tv+=k.v;tw+=k.w;tx+=k.x;tn+=k.vn;tvx+=k.vx;
     const d=r.d.split('-').reverse().slice(0,2).join('/');
-    return `<tr><td>${d}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
+    return `<tr><td>${d}</td><td>${k.t}</td><td>${r.e}–${r.s}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
   $('empty').style.display=list.length?'none':'block';
   const cl=chList(),ctot=cl.reduce((a,o)=>a+o.h.v,0);
   $('mes').value=c.mes;$('cMes').value=c.mes;$('cVal').placeholder='Padrão '+brl(c.cham);
@@ -203,18 +210,19 @@ function render(){
   $('vFN').textContent=brl(tn-rn);$('vFX').textContent=brl(tvx-rx);
   $('vR').textContent=brl(rec);$('lF').textContent=fal<0?'Recebido a mais':'Falta receber';$('vF').textContent=brl(Math.abs(fal));
   $('pRows').innerHTML=pl.length?pl.map(({p,i})=>`<tr><td>${p.d.split('-').reverse().join('/')}</td><td>${{n:'Horas normais',x:'Horas extras'}[p.t]||'Geral'}</td><td class="v">${brl(p.v)}</td><td><button class="ghost" data-p="${i}" aria-label="Apagar recebimento">Apagar</button></td></tr>`).join(''):'<tr><td class="empty">Nenhum recebimento anotado neste mês.</td></tr>';
-  $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=list.length;
+  $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=new Set(list.map(o=>o.r.d)).size;
   const [y,m]=c.mes.split('-');$('mesTxt').textContent=c.mes?'Total a receber em '+m+'/'+y:'Total a receber';
 }
 $('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;S.rows.splice(+b.dataset.i,1);save();render()});
 $('add').addEventListener('click',()=>{
   const d=$('nData').value,e=$('nEnt').value,s=$('nSai').value;
   if(!d||!e||!s){$('msg').textContent='Preencha a data, a entrada e a saída.';return}
-  const iv=$('nInt').value;
-  S.rows=S.rows.filter(r=>r.d!==d);
+  const iv=$('nInt').value,xe=$('xEnt').value,xs=$('xSai').value;
+  if(!xe!==!xs){$('msg').textContent='Preencha a entrada e a saída do trabalho extra.';return}
   S.rows.push({d,t:$('nTipo').value,e,s,i:iv===''?'':+iv});
+  if(xe&&xs)S.rows.push({d,t:$('xTipo').value,e:xe,s:xs,i:0});
   S.cfg.mes=d.slice(0,7);$('mes').value=S.cfg.mes;
-  $('nEnt').value=$('nSai').value=$('nInt').value='';$('nTipo').value='';
+  $('nEnt').value=$('nSai').value=$('nInt').value='';$('nTipo').value='Normal';$('xEnt').value=$('xSai').value='';$('xTipo').value='50%';
   $('msg').textContent='Dia salvo.';save();render();
 });
 $('bk').addEventListener('click',()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup-controle-horas.json';document.body.appendChild(a);a.click();a.remove();$('msg2').textContent='Backup baixado.'});
@@ -243,7 +251,7 @@ function buildFull(){
   const list=S.rows.filter(r=>r.d.startsWith(c.mes)).sort((a,b)=>a.d<b.d?-1:1);
   let tw=0,tx=0,tn=0,tvx=0,tv=0;
   const dr=list.map(r=>{const k=calcRow(r);tw+=k.w;tx+=k.x;tn+=k.vn;tvx+=k.vx;tv+=k.v;
-    return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.w-k.x)}</td><td>${hm(k.x)}</td><td>${brl(k.vn)}</td><td>${brl(k.vx)}</td><td>${brl(k.v)}</td></tr>`}).join('');
+    return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')} ${r.e}–${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.w-k.x)}</td><td>${hm(k.x)}</td><td>${brl(k.vn)}</td><td>${brl(k.vx)}</td><td>${brl(k.v)}</td></tr>`}).join('');
   const cl=chList(),ct=cl.reduce((a,o)=>a+o.h.v,0);
   const cr=cl.map(({h})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td colspan="6">${esc(h.l||h.n||'')}</td><td>${brl(h.v)}</td></tr>`).join('');
   const pm=S.pay.filter(p=>p.m===c.mes),rec=pm.reduce((a,p)=>a+p.v,0),rn=pm.filter(p=>p.t==='n').reduce((a,p)=>a+p.v,0),rx=pm.filter(p=>p.t==='x').reduce((a,p)=>a+p.v,0),rg=rec-rn-rx;
