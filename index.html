@@ -46,12 +46,29 @@ td.v{font-weight:700}
 .tabs button{flex:1;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .tabs button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 #rel{display:none}
-@media print{body>main{display:none}body{background:#fff}#rel{display:block;color:#000;font-family:Arial,sans-serif;padding:0}#rel h1{font-size:18pt;margin:0 0 6px}#rel table{min-width:0;width:100%;border-collapse:collapse;margin-top:10px}#rel th,#rel td{border:1px solid #999;padding:6px;color:#000;text-align:left}#rel th:last-child,#rel td:last-child{text-align:right}#rel tfoot td{font-weight:700}#rel h2{font-size:13pt;margin:16px 0 4px}#rel table{font-size:10pt}#rel tr{break-inside:avoid}#rel h2{break-after:avoid}}
+#login{max-width:420px;margin:40px auto;padding:16px}
+#login input{margin-bottom:10px}
+#login button{margin:0 6px 8px 0}
+@media print{body>#app,body>#login{display:none}body{background:#fff}#rel{display:block;color:#000;font-family:Arial,sans-serif;padding:0}#rel h1{font-size:18pt;margin:0 0 6px}#rel table{min-width:0;width:100%;border-collapse:collapse;margin-top:10px}#rel th,#rel td{border:1px solid #999;padding:6px;color:#000;text-align:left}#rel th:last-child,#rel td:last-child{text-align:right}#rel tfoot td{font-weight:700}#rel h2{font-size:13pt;margin:16px 0 4px}#rel table{font-size:10pt}#rel tr{break-inside:avoid}#rel h2{break-after:avoid}}
 </style>
 </head>
 <body>
+<div id="login">
+  <h1>Controle de horas</h1>
+  <section class="card">
+    <h2>Entrar</h2>
+    <button id="gBtn" style="width:100%;margin-bottom:12px">Entrar com Google</button>
+    <label>Nome (só para criar conta)<input type="text" id="lNome" autocomplete="name"></label>
+    <label>E-mail<input type="email" id="lEmail" autocomplete="email"></label>
+    <label>Senha<input type="password" id="lPass" autocomplete="current-password"></label>
+    <button id="eIn">Entrar</button><button id="eNew" class="ghost" style="color:var(--ink)">Criar conta</button><button id="eRes" class="ghost" style="color:var(--ink)">Esqueci a senha</button>
+    <p class="hint" id="lMsg" role="status"></p>
+  </section>
+</div>
+<div id="app" hidden>
 <main>
 <div class="top"><h1>Controle de horas</h1><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
+<p class="hint" style="margin:0 0 12px"><span id="quem"></span> · <button id="sair" class="ghost" style="color:var(--ink)">Sair</button> <span id="sync"></span></p>
 
 <section class="hero" aria-live="polite">
   <div id="mesTxt">Total a receber</div>
@@ -59,7 +76,7 @@ td.v{font-weight:700}
   <div class="sub"><span>Horas: <b id="tH">0:00</b></span><span>Horas extras: <b id="tE">0:00</b></span><span>Dias anotados: <b id="tD">0</b></span><span>Chamados: <b id="tC">0</b> · <b id="tCV">R$ 0,00</b></span></div>
 </section>
 
-<div class="tabs"><button id="tabH" class="on">Horas</button><button id="tabC">Chamados</button></div>
+<div class="tabs"><button id="tabH" class="on">Horas</button><button id="tabC">Chamados</button><button id="tabE" hidden>Equipe</button></div>
 
 <div id="abaH">
 <section class="card">
@@ -160,15 +177,23 @@ td.v{font-weight:700}
   <p class="hint">O PDF traz tudo do mês: as horas dia a dia, os chamados e o resumo. Ao tocar, abre a janela de impressão: escolha "Salvar como PDF" como destino e depois envie o arquivo.</p>
 </section>
 </div>
+<div id="abaE" hidden>
+<section class="card">
+  <h2>Equipe</h2>
+  <label style="max-width:220px">Mês<input type="month" id="eMes"></label>
+  <div id="eqLista" style="margin-top:12px"></div>
+  <p class="hint">Você vê só as horas e os chamados de cada pessoa. Salário e recebimentos ficam privados.</p>
+</section>
+</div>
 </main>
+</div>
 <div id="rel"></div>
 <script>
 const $=id=>document.getElementById(id);
 const def={mes:new Date().toISOString().slice(0,7),sal:2500,dias:22,jor:8,int:60,a50:50,a100:100,cham:200};
 let S={cfg:{...def},rows:[],pay:[],ch:[]};
-try{const x=JSON.parse(localStorage.getItem('horas-v1')||'null');if(x){S.cfg={...def,...x.cfg};S.rows=x.rows||[];S.pay=x.pay||[];S.ch=x.ch||[]}}catch(e){}
-let ok=true;
-const save=()=>{try{localStorage.setItem('horas-v1',JSON.stringify(S));ok=localStorage.getItem('horas-v1')!==null}catch(e){ok=false}$('warn').style.display=ok?'none':'block'};
+
+const save=()=>{if(window.cloudSave)window.cloudSave()};
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const chList=()=>S.ch.map((h,i)=>({h,i})).filter(o=>o.h.d.startsWith(S.cfg.mes)).sort((a,b)=>a.h.d<b.h.d?-1:1);
@@ -177,8 +202,8 @@ const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const ids=['mes','sal','dias','jor','int','a50','a100','cham'];
 ids.forEach(k=>{$(k).value=S.cfg[k];$(k).addEventListener('input',()=>{S.cfg[k]=k==='mes'?$(k).value:(parseFloat($(k).value)||0);save();render()})});
 function tipoDe(r){const m={'Sábado':'50%','Domingo':'100%','Feriado':'100%','Fim de ano':'100%','Normal':'Normal','50%':'50%','100%':'100%'};if(r.t&&m[r.t])return m[r.t];const w=new Date(r.d+'T12:00:00').getDay();return w===6?'50%':w===0?'100%':'Normal'}
-function calcRow(r){
-  const c=S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
+function calcRow(r,cc){
+  const c=cc||S.cfg,jorM=c.jor*60,dia=c.dias?c.sal/c.dias:0,hora=c.jor?dia/c.jor:0;
   let w=mins(r.s)-mins(r.e);if(w<0)w+=1440;
   w=Math.max(0,w-(r.i===''||r.i==null?c.int:r.i));
   const t=tipoDe(r),esp=t!=='Normal',n=esp?0:Math.min(w,jorM),x=esp?w:Math.max(0,w-jorM);
@@ -199,7 +224,7 @@ function render(){
     return `<tr><td>${d}</td><td>${k.t}</td><td>${r.e}–${r.s}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
   $('empty').style.display=list.length?'none':'block';
   const cl=chList(),ctot=cl.reduce((a,o)=>a+o.h.v,0);
-  $('mes').value=c.mes;$('cMes').value=c.mes;$('cVal').placeholder='Padrão '+brl(c.cham);
+  $('mes').value=c.mes;$('cMes').value=c.mes;$('eMes').value=c.mes;$('cVal').placeholder='Padrão '+brl(c.cham);
   $('tC').textContent=cl.length;$('tCV').textContent=brl(ctot);
   $('cTot').textContent=cl.length+(cl.length===1?' chamado · ':' chamados · ')+brl(ctot);
   $('cRows').innerHTML=cl.map(({h,i})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td>${esc(h.l||h.n||'')}</td><td class="v">${brl(h.v)}</td><td><button class="ghost" data-c="${i}" aria-label="Apagar chamado">Apagar</button></td></tr>`).join('');
@@ -231,9 +256,11 @@ $('rs').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;con
 $('pRows').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.pay.splice(+b.dataset.p,1);save();render()});
 $('pAdd').addEventListener('click',()=>{const v=parseFloat($('pV').value);if(!(v>0)){$('pMsg').textContent='Digite o valor recebido.';return}
   const d=$('pD').value||new Date().toISOString().slice(0,10);S.pay.push({m:S.cfg.mes,d,v,t:$('pT').value});$('pV').value=$('pD').value='';$('pMsg').textContent='Recebimento salvo.';save();render()});
-const showTab=t=>{$('abaH').hidden=t!=='H';$('abaC').hidden=t!=='C';$('tabH').classList.toggle('on',t==='H');$('tabC').classList.toggle('on',t==='C')};
+const showTab=t=>{$('abaH').hidden=t!=='H';$('abaC').hidden=t!=='C';$('abaE').hidden=t!=='E';$('tabH').classList.toggle('on',t==='H');$('tabC').classList.toggle('on',t==='C');$('tabE').classList.toggle('on',t==='E')};
 $('tabH').addEventListener('click',()=>showTab('H'));
 $('tabC').addEventListener('click',()=>showTab('C'));
+$('tabE').addEventListener('click',()=>{showTab('E');if(window.loadTeam)window.loadTeam()});
+$('eMes').addEventListener('input',()=>{S.cfg.mes=$('eMes').value;save();render();if(window.loadTeam)window.loadTeam()});
 $('cMes').addEventListener('input',()=>{S.cfg.mes=$('cMes').value;save();render()});
 $('cRows').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S.ch.splice(+b.dataset.c,1);save();render()});
 $('cAdd').addEventListener('click',()=>{const l=$('cLocal').value.trim(),d=$('cData').value;
@@ -263,6 +290,8 @@ function buildFull(){
   `<h2>Recebimentos</h2><table><thead><tr><th colspan="5">Item</th><th>A receber</th><th>Já recebido</th><th>Falta receber</th></tr></thead><tbody>${l4('Horas normais',brl(tn),brl(rn),brl(tn-rn))}${l4('Horas extras',brl(tvx),brl(rx),brl(tvx-rx))}${rg>0?l4('Pagamento geral (sem separar)','-',brl(rg),'-'):''}${l4('Total das horas',brl(tv),brl(rec),brl(tv-rec))}${l4('Chamados',brl(ct),'-','-')}</tbody><tfoot>${l4('Total geral (horas + chamados)',brl(tv+ct),'','')}</tfoot></table>`;
 }
 $('pdf2').addEventListener('click',()=>{buildFull();window.print()});
+window.appState=()=>S;
+window.appLoad=(pub,priv)=>{S.cfg={...def,...((priv&&priv.cfg)||{})};S.rows=(pub&&pub.rows)||[];S.ch=(pub&&pub.ch)||[];S.pay=(priv&&priv.pay)||[];ids.forEach(k=>{$(k).value=S.cfg[k]});render()};
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
@@ -270,6 +299,66 @@ try{const t=localStorage.getItem('horas-tema');if(t)rootEl.setAttribute('data-th
 lbl();
 $('tema').addEventListener('click',()=>{const n=eff()==='dark'?'light':'dark';rootEl.setAttribute('data-theme',n);try{localStorage.setItem('horas-tema',n)}catch(e){}lbl()});
 render();
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const ADMINS=['felipeh0858@gmail.com','porathe013@gmail.com'];
+const app=initializeApp({apiKey:"AIzaSyAwggcZV7xP8C1kV35N_oFJT0OoafiWaS0",authDomain:"controle-horas-ebba7.firebaseapp.com",projectId:"controle-horas-ebba7",storageBucket:"controle-horas-ebba7.firebasestorage.app",messagingSenderId:"1068523290465",appId:"1:1068523290465:web:7f1e721a606723d5c60f20"});
+const auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const erros={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem cadastro. Use Entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/missing-password':'Digite a senha.','auth/unauthorized-domain':'Este endereço não está autorizado no Firebase.','auth/popup-closed-by-user':''};
+const msg=e=>{$('lMsg').textContent=typeof e==='string'?e:(e.code in erros?erros[e.code]:'Erro: '+(e.code||e.message))};
+let user=null,loaded=false,timer=null;
+const isAdmin=u=>!!u&&!!u.email&&ADMINS.includes(u.email.toLowerCase());
+$('gBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(msg));
+$('eIn').addEventListener('click',()=>signInWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value).catch(msg));
+$('eNew').addEventListener('click',async()=>{try{const c=await createUserWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value);const n=$('lNome').value.trim();if(n)await updateProfile(c.user,{displayName:n})}catch(e){msg(e)}});
+$('eRes').addEventListener('click',()=>{const m=$('lEmail').value.trim();if(!m){msg('Digite o e-mail primeiro.');return}sendPasswordResetEmail(auth,m).then(()=>msg('Enviamos um e-mail para criar uma nova senha.')).catch(msg)});
+$('sair').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,async u=>{
+  user=u;loaded=false;$('login').hidden=!!u;$('app').hidden=!u;
+  if(!u)return;
+  $('quem').textContent=u.displayName||u.email;$('tabE').hidden=!isAdmin(u);
+  $('sync').textContent='Carregando...';
+  try{
+    const [p,v]=await Promise.all([getDoc(doc(db,'users',u.uid)),getDoc(doc(db,'users',u.uid,'priv','main'))]);
+    window.appLoad(p.exists()?p.data():null,v.exists()?v.data():null);loaded=true;$('sync').textContent='Salvo na nuvem';
+  }catch(e){$('sync').textContent='Não foi possível carregar. Verifique a internet e as regras do Firestore.'}
+});
+window.cloudSave=()=>{
+  if(!user||!loaded)return;clearTimeout(timer);$('sync').textContent='Salvando...';
+  timer=setTimeout(async()=>{
+    const S=window.appState();
+    try{
+      await Promise.all([
+        setDoc(doc(db,'users',user.uid),{name:user.displayName||'',email:user.email,rows:S.rows,ch:S.ch,jor:S.cfg.jor,int:S.cfg.int,upd:Date.now()}),
+        setDoc(doc(db,'users',user.uid,'priv','main'),{cfg:S.cfg,pay:S.pay})
+      ]);$('sync').textContent='Salvo na nuvem';
+    }catch(e){$('sync').textContent='Erro ao salvar. Verifique a internet.'}
+  },600);
+};
+window.loadTeam=async()=>{
+  if(!isAdmin(user))return;
+  const el=$('eqLista');el.textContent='Carregando...';
+  try{
+    const snap=await getDocs(collection(db,'users')),mes=window.appState().cfg.mes||'';
+    const hm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0');
+    const out=[];
+    snap.forEach(d=>{
+      const p=d.data(),c={jor:p.jor||8,int:p.int==null?60:p.int,sal:0,dias:1,a50:0,a100:0};
+      const rows=(p.rows||[]).filter(r=>r.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1);
+      let w=0,x=0;
+      const lin=rows.map(r=>{const k=window.calcRow(r,c);w+=k.w;x+=k.x;return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')}</td><td>${r.e}–${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.x)}</td></tr>`}).join('');
+      const chs=(p.ch||[]).filter(h=>h.d.startsWith(mes));
+      const chl=chs.map(h=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td colspan="4">${esc(h.l||h.n||'')}</td></tr>`).join('');
+      out.push(`<details style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> · ${hm(w)} h · extras ${hm(x)} · ${chs.length} chamado(s)</summary><div class="scroll"><table><thead><tr><th>Dia</th><th>Horário</th><th>Tipo</th><th>Horas</th><th>Extras</th></tr></thead><tbody>${lin||'<tr><td colspan="5">Nenhum dia neste mês.</td></tr>'}</tbody></table></div>${chl?'<div class="scroll"><table><thead><tr><th>Chamados</th><th colspan="4">Local</th></tr></thead><tbody>'+chl+'</tbody></table></div>':''}</details>`);
+    });
+    el.innerHTML=out.join('')||'Nenhum funcionário ainda.';
+  }catch(e){el.textContent='Não foi possível carregar a equipe. Confira as regras do Firestore e o e-mail de administrador.'}
+};
 </script>
 </body>
 </html>
