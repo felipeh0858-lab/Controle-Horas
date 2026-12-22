@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#0B1120">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Controle de horas</title>
+<title>Chronix</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22380%201050%20400%20470%22%20aria-hidden%3D%22true%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22lgf%22%20x1%3D%22385%22%20y1%3D%221100%22%20x2%3D%22775%22%20y2%3D%221450%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%234DA3D6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237FD0D4%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%2226%22%20stroke-miterlimit%3D%2210%22%3E%3Cpolyline%20points%3D%22762%2C1182%20580%2C1078%20397%2C1182%20397%2C1397%20580%2C1500%20762%2C1395%22%20stroke%3D%22url%28%23lgf%29%22%2F%3E%3Cpolyline%20points%3D%22712%2C1207%20580%2C1136%20446%2C1210%20446%2C1370%20580%2C1442%20712%2C1370%22%20stroke%3D%22%238ADCD8%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22580%22%20cy%3D%221293%22%20r%3D%2240%22%20fill%3D%22%2363BBD5%22%2F%3E%3Crect%20x%3D%22610%22%20y%3D%221280%22%20width%3D%2288%22%20height%3D%2227%22%20fill%3D%22%236EC4D6%22%2F%3E%3C%2Fsvg%3E">
 <meta name="claude:search" content="Aplicativo para anotar horas de trabalho por dia, com horário fixo, horas extras e adicionais de sábado, domingo, feriado e fim de ano. Calcula o valor do dia e o total a receber no mês a partir do valor mensal. Parecido com uma planilha de ponto ou calculadora de horas extras.">
 <style>
@@ -71,7 +71,8 @@ h2{color:var(--cy)}
 <body>
 <div id="login">
   <svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg1" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg1)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg>
-  <h1>Controle de horas</h1>
+  <h1>Chronix</h1>
+  <p class="hint" style="text-align:center;margin:-10px 0 16px">Controle de horas e chamados</p>
   <section class="card">
     <h2>Entrar</h2>
     <button id="gBtn" style="width:100%;margin-bottom:12px">Entrar com Google</button>
@@ -84,7 +85,7 @@ h2{color:var(--cy)}
 </div>
 <div id="app" hidden>
 <main>
-<div class="top"><div class="brand"><svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg2" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg2)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg><h1>Controle de horas</h1></div><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
+<div class="top"><div class="brand"><svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg2" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg2)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg><h1>Chronix</h1></div><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
 <p class="hint" style="margin:0 0 12px"><span id="quem"></span> · <button id="sair" class="ghost" style="color:var(--ink)">Sair</button> <span id="sync"></span></p>
 
 <section class="hero" aria-live="polite">
@@ -304,7 +305,7 @@ function buildFull(){
   const pm=S.pay.filter(p=>p.m===c.mes),rec=pm.reduce((a,p)=>a+p.v,0),rn=pm.filter(p=>p.t==='n').reduce((a,p)=>a+p.v,0),rx=pm.filter(p=>p.t==='x').reduce((a,p)=>a+p.v,0),rg=rec-rn-rx;
   const l4=(t,a,b,d)=>`<tr><td colspan="5">${t}</td><td>${a}</td><td>${b}</td><td>${d}</td></tr>`;
   const lin=(t,v)=>`<tr><td colspan="7">${t}</td><td>${brl(v)}</td></tr>`;
-  $('rel').innerHTML=`<h1>Relatório do mês</h1><div>${m?'Mês: '+m+'/'+y:''}</div>`+
+  $('rel').innerHTML=`<h1>Chronix · Relatório do mês</h1><div>${m?'Mês: '+m+'/'+y:''}</div>`+
   `<h2>Horas</h2><table><thead><tr><th>Dia</th><th>Tipo</th><th>Horas trab.</th><th>Horas normais</th><th>Horas extras</th><th>Valor normais</th><th>Valor extras</th><th>Valor do dia</th></tr></thead><tbody>${dr||'<tr><td colspan="8">Nenhum dia anotado.</td></tr>'}</tbody><tfoot><tr><td colspan="2">Total</td><td>${hm(tw)}</td><td>${hm(tw-tx)}</td><td>${hm(tx)}</td><td>${brl(tn)}</td><td>${brl(tvx)}</td><td>${brl(tv)}</td></tr></tfoot></table>`+
   `<h2>Chamados</h2><table><thead><tr><th>Dia</th><th colspan="6">Local</th><th>Valor</th></tr></thead><tbody>${cr||'<tr><td colspan="8">Nenhum chamado anotado.</td></tr>'}</tbody><tfoot>${lin('Total ('+cl.length+(cl.length===1?' chamado)':' chamados)'),ct)}</tfoot></table>`+
   `<h2>Recebimentos</h2><table><thead><tr><th colspan="5">Item</th><th>A receber</th><th>Já recebido</th><th>Falta receber</th></tr></thead><tbody>${l4('Horas normais',brl(tn),brl(rn),brl(tn-rn))}${l4('Horas extras',brl(tvx),brl(rx),brl(tvx-rx))}${rg>0?l4('Pagamento geral (sem separar)','-',brl(rg),'-'):''}${l4('Total das horas',brl(tv),brl(rec),brl(tv-rec))}${l4('Chamados',brl(ct),'-','-')}</tbody><tfoot>${l4('Total geral (horas + chamados)',brl(tv+ct),'','')}</tfoot></table>`;
