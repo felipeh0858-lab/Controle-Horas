@@ -183,6 +183,8 @@ td.v{font-weight:700}
   <label style="max-width:220px">Mês<input type="month" id="eMes"></label>
   <div id="eqLista" style="margin-top:12px"></div>
   <p class="hint">Você vê só as horas e os chamados de cada pessoa. Salário e recebimentos ficam privados.</p>
+  <h2 style="margin-top:22px">Registro de alterações</h2>
+  <div id="logLista" class="scroll"></div>
 </section>
 </div>
 </main>
@@ -238,7 +240,7 @@ function render(){
   $('total').textContent=brl(tv);$('tH').textContent=hm(tw);$('tE').textContent=hm(tx);$('tD').textContent=new Set(list.map(o=>o.r.d)).size;
   const [y,m]=c.mes.split('-');$('mesTxt').textContent=c.mes?'Total a receber em '+m+'/'+y:'Total a receber';
 }
-$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;S.rows.splice(+b.dataset.i,1);save();render()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const r=S.rows.splice(+b.dataset.i,1)[0];if(window.logAct&&r)window.logAct('excluir','horário',r.d.split('-').reverse().join('/')+' '+r.e+'–'+r.s+' ('+tipoDe(r)+')');save();render()});
 $('add').addEventListener('click',()=>{
   const d=$('nData').value,e=$('nEnt').value,s=$('nSai').value;
   if(!d||!e||!s){$('msg').textContent='Preencha a data, a entrada e a saída.';return}
@@ -246,6 +248,7 @@ $('add').addEventListener('click',()=>{
   if(!xe!==!xs){$('msg').textContent='Preencha a entrada e a saída do trabalho extra.';return}
   S.rows.push({d,t:$('nTipo').value,e,s,i:iv===''?'':+iv});
   if(xe&&xs)S.rows.push({d,t:$('xTipo').value,e:xe,s:xs,i:0});
+  if(window.logAct){const fd=d.split('-').reverse().join('/');window.logAct('adicionar','horário',fd+' '+e+'–'+s+' ('+$('nTipo').value+')');if(xe&&xs)window.logAct('adicionar','horário',fd+' '+xe+'–'+xs+' (extra '+$('xTipo').value+')')}
   S.cfg.mes=d.slice(0,7);$('mes').value=S.cfg.mes;
   $('nEnt').value=$('nSai').value=$('nInt').value='';$('nTipo').value='Normal';$('xEnt').value=$('xSai').value='';$('xTipo').value='50%';
   $('msg').textContent='Dia salvo.';save();render();
@@ -262,11 +265,11 @@ $('tabC').addEventListener('click',()=>showTab('C'));
 $('tabE').addEventListener('click',()=>{showTab('E');if(window.loadTeam)window.loadTeam()});
 $('eMes').addEventListener('input',()=>{S.cfg.mes=$('eMes').value;save();render();if(window.loadTeam)window.loadTeam()});
 $('cMes').addEventListener('input',()=>{S.cfg.mes=$('cMes').value;save();render()});
-$('cRows').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S.ch.splice(+b.dataset.c,1);save();render()});
+$('cRows').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const h=S.ch.splice(+b.dataset.c,1)[0];if(window.logAct&&h)window.logAct('excluir','chamado',h.d.split('-').reverse().join('/')+' '+(h.l||h.n||''));save();render()});
 $('cAdd').addEventListener('click',()=>{const l=$('cLocal').value.trim(),d=$('cData').value;
   if(!d||!l){$('cMsg').textContent='Preencha o local e o dia.';return}
   const vv=$('cVal').value,v=vv===''?S.cfg.cham:(parseFloat(vv)||0);
-  S.ch.push({l,d,v});S.cfg.mes=d.slice(0,7);$('cLocal').value=$('cVal').value='';$('cMsg').textContent='Chamado salvo.';save();render()});
+  S.ch.push({l,d,v});if(window.logAct)window.logAct('adicionar','chamado',d.split('-').reverse().join('/')+' '+l);S.cfg.mes=d.slice(0,7);$('cLocal').value=$('cVal').value='';$('cMsg').textContent='Chamado salvo.';save();render()});
 $('pdf').addEventListener('click',()=>{
   const cl=chList(),tot=cl.reduce((a,o)=>a+o.h.v,0),[y,m]=(S.cfg.mes||'').split('-');
   const rows=cl.map(({h})=>`<tr><td>${h.d.split('-').reverse().join('/')}</td><td>${esc(h.l||h.n||'')}</td><td>${brl(h.v)}</td></tr>`).join('');
@@ -292,7 +295,7 @@ function buildFull(){
 $('pdf2').addEventListener('click',()=>{buildFull();window.print()});
 window.appState=()=>S;
 window.appLoad=(pub,priv,adm)=>{S.cfg={...def,...((priv&&priv.cfg)||{})};S.rows=(pub&&pub.rows)||[];S.ch=(pub&&pub.ch)||[];S.pay=(priv&&priv.pay)||[];
-  (adm||[]).forEach(a=>{if(a.kind==='ch')S.ch.push({l:a.l||'',d:a.d,v:a.v==null?S.cfg.cham:a.v,a:a.id});else S.rows.push({d:a.d,t:a.t||'Normal',e:a.e,s:a.s,i:0,a:a.id})});
+  (adm||[]).forEach(a=>{if(a.kind==='ch')S.ch.push({l:a.l||'',d:a.d,v:a.v==null?S.cfg.cham:a.v,a:a.id});else S.rows.push({d:a.d,t:a.t||'Normal',e:a.e,s:a.s,i:(a.i==null?'':a.i),a:a.id})});
   ids.forEach(k=>{$(k).value=S.cfg[k]});render()};
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -305,7 +308,7 @@ render();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,getDocs,addDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,addDoc,deleteDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const ADMINS=['felipeh0858@gmail.com','porathe013@gmail.com'];
 const app=initializeApp({apiKey:"AIzaSyAwggcZV7xP8C1kV35N_oFJT0OoafiWaS0",authDomain:"controle-horas-ebba7.firebaseapp.com",projectId:"controle-horas-ebba7",storageBucket:"controle-horas-ebba7.firebasestorage.app",messagingSenderId:"1068523290465",appId:"1:1068523290465:web:7f1e721a606723d5c60f20"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -314,6 +317,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const erros={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Este e-mail já tem cadastro. Use Entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/missing-password':'Digite a senha.','auth/unauthorized-domain':'Este endereço não está autorizado no Firebase.','auth/popup-closed-by-user':''};
 const msg=e=>{$('lMsg').textContent=typeof e==='string'?e:(e.code in erros?erros[e.code]:'Erro: '+(e.code||e.message))};
 let user=null,loaded=false,timer=null;
+const audit=o=>addDoc(collection(db,'auditoria'),{by:user.email,byNome:user.displayName||user.email,ts:Date.now(),...o});
+window.logAct=(acao,tipo,desc)=>{if(user&&loaded)audit({uid:user.uid,nome:user.displayName||user.email,acao,tipo,desc}).catch(()=>{})};
 const isAdmin=u=>!!u&&!!u.email&&ADMINS.includes(u.email.toLowerCase());
 $('gBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(msg));
 $('eIn').addEventListener('click',()=>signInWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value).catch(msg));
@@ -355,42 +360,70 @@ window.loadTeam=async()=>{
     for(const d of snap.docs){
       const p=d.data(),c={jor:p.jor||8,int:p.int==null?60:p.int,sal:0,dias:1,a50:0,a100:0};
       const am=await getDocs(collection(db,'users',d.id,'adm')).then(x=>x.docs.map(z=>({id:z.id,...z.data()}))).catch(()=>[]);
-      const rows=(p.rows||[]).map(r=>({...r})).concat(am.filter(a=>a.kind==='row').map(a=>({d:a.d,t:a.t,e:a.e,s:a.s,i:0,adm:1}))).filter(r=>r.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1);
+      const rows=(p.rows||[]).map(r=>({...r})).concat(am.filter(a=>a.kind==='row').map(a=>({d:a.d,t:a.t,e:a.e,s:a.s,i:(a.i==null?'':a.i),adm:1}))).filter(r=>r.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1);
       let w=0,x=0;
       const lin=rows.map(r=>{const k=window.calcRow(r,c);w+=k.w;x+=k.x;return `<tr><td>${dd(r.d)}${r.adm?' (admin)':''}</td><td>${r.e}\u2013${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.x)}</td></tr>`}).join('');
       const chs=(p.ch||[]).concat(am.filter(a=>a.kind==='ch')).filter(h=>h.d.startsWith(mes));
       const chl=chs.map(h=>`<tr><td>${dd(h.d)}${h.kind?' (admin)':''}</td><td colspan="4">${esc(h.l||h.n||'')}</td></tr>`).join('');
-      const meus=am.filter(a=>a.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1).map(a=>`<tr><td>${dd(a.d)}</td><td colspan="3">${a.kind==='ch'?'Chamado: '+esc(a.l||''):'Hor\u00e1rio '+a.e+'\u2013'+a.s+' ('+(a.t==='Normal'?'normal':a.t)+')'}</td><td><button class="ghost aDel" data-uid="${d.id}" data-id="${a.id}">Apagar</button></td></tr>`).join('');
-      out.push(`<details data-uid="${d.id}" ${abertos.has(d.id)?'open':''} style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> \u00b7 ${hm(w)} h \u00b7 extras ${hm(x)} \u00b7 ${chs.length} chamado(s)</summary>
+      const meus=am.filter(a=>a.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1).map(a=>{const ds=a.kind==='ch'?'chamado '+dd(a.d)+' '+(a.l||''):'horário '+dd(a.d)+' '+a.e+'–'+a.s+(a.i!==''&&a.i!=null?' (intervalo '+a.i+' min)':'');return `<tr><td>${dd(a.d)}</td><td colspan="3">${a.kind==='ch'?'Chamado: '+esc(a.l||''):'Horário '+a.e+'–'+a.s+' ('+(a.t==='Normal'?'normal':a.t)+')'}</td><td><button class="ghost aDel" data-uid="${d.id}" data-id="${a.id}" data-nome="${esc(p.name||p.email||'')}" data-desc="${esc(ds)}">Apagar</button></td></tr>`}).join('');
+      out.push(`<details data-uid="${d.id}" data-nome="${esc(p.name||p.email||'')}" ${abertos.has(d.id)?'open':''} style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> \u00b7 ${hm(w)} h \u00b7 extras ${hm(x)} \u00b7 ${chs.length} chamado(s)</summary>
 <div class="scroll"><table><thead><tr><th>Dia</th><th>Hor\u00e1rio</th><th>Tipo</th><th>Horas</th><th>Extras</th></tr></thead><tbody>${lin||'<tr><td colspan="5">Nenhum dia neste m\u00eas.</td></tr>'}</tbody></table></div>
 ${chl?'<div class="scroll"><table><thead><tr><th>Chamados</th><th colspan="4">Local</th></tr></thead><tbody>'+chl+'</tbody></table></div>':''}
 <h3 style="font-size:.92rem;margin:14px 0 6px">Lan\u00e7ar para esta pessoa</h3>
-<div class="lan" data-uid="${d.id}"><div class="grid">
+<div class="lan" data-uid="${d.id}" data-nome="${esc(p.name||p.email||'')}"><div class="grid">
 <label>O que lan\u00e7ar<select class="aK"><option value="ch">Chamado</option><option value="row">Hor\u00e1rio</option></select></label>
 <label>Data<input type="date" class="aD"></label>
 <label>Local (chamado)<input type="text" class="aL" maxlength="80"></label>
 <label>Valor do chamado (opcional)<input type="number" class="aV" min="0" step="0.01" inputmode="decimal"></label>
 <label>Entrada<input type="time" class="aE"></label>
-<label>Sa\u00edda<input type="time" class="aS"></label>
+<label>Saída<input type="time" class="aS"></label>
+<label>Intervalo/almoço (min, vazio = padrão)<input type="number" class="aI" min="0" step="5" inputmode="numeric"></label>
 <label>Tipo de pagamento<select class="aT"><option value="Normal">Hor\u00e1rio normal</option><option value="50%">50%</option><option value="100%">100%</option></select></label>
 </div><p style="margin:10px 0 0"><button class="aAdd">Lan\u00e7ar</button> <span class="hint aMsg"></span></p></div>
 ${meus?'<div class="scroll"><table><thead><tr><th>Lan\u00e7ado por voc\u00ea</th><th colspan="3"></th><th></th></tr></thead><tbody>'+meus+'</tbody></table></div>':''}
+${d.id!==user.uid?`<div style="margin-top:14px"><button class="ghost xDel" style="color:var(--danger)">Excluir funcionário</button><div class="xBox" hidden style="margin-top:8px"><p class="hint" style="color:var(--danger)">Isso apaga todos os dados desta pessoa no app (horários, chamados e lançamentos). Não dá para desfazer. Digite EXCLUIR para confirmar.</p><input type="text" class="xTxt" placeholder="Digite EXCLUIR" style="max-width:220px"> <button class="xOk">Confirmar exclusão</button> <button class="ghost xNo" style="color:var(--ink)">Cancelar</button> <span class="hint xMsg"></span></div></div>`:''}
 </details>`);
     }
-    el.innerHTML=out.join('')||'Nenhum funcion\u00e1rio ainda.';
+    el.innerHTML=out.join('')||'Nenhum funcionário ainda.';window.loadLog();
   }catch(e){el.textContent='N\u00e3o foi poss\u00edvel carregar a equipe. Confira as regras do Firestore e o e-mail de administrador.'}
+};
+window.loadLog=async()=>{
+  if(!isAdmin(user))return;const el=$('logLista');if(!el.innerHTML)el.textContent='Carregando...';
+  try{
+    const snap=await getDocs(query(collection(db,'auditoria'),orderBy('ts','desc'),limit(100)));
+    const f=t=>new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    el.innerHTML=snap.empty?'Nenhuma alteração registrada ainda.':'<table><thead><tr><th>Quando</th><th>Quem fez</th><th>Ação</th><th>Conta</th><th>Detalhe</th></tr></thead><tbody>'+snap.docs.map(z=>{const a=z.data();return `<tr><td>${f(a.ts)}</td><td>${esc(a.byNome||a.by||'')}</td><td>${esc(a.acao||'')} ${esc(a.tipo||'')}</td><td>${esc(a.nome||'')}</td><td>${esc(a.desc||'')}</td></tr>`}).join('')+'</tbody></table>';
+  }catch(e){el.textContent='Não foi possível carregar o registro. Confira as regras do Firestore.'}
 };
 $('eqLista').addEventListener('click',async e=>{
   const del=e.target.closest('.aDel');
-  if(del){try{await deleteDoc(doc(db,'users',del.dataset.uid,'adm',del.dataset.id));window.loadTeam()}catch(er){alert('N\u00e3o foi poss\u00edvel apagar.')}return}
+  if(del){try{await audit({uid:del.dataset.uid,nome:del.dataset.nome,acao:'excluir',tipo:del.dataset.desc.startsWith('chamado')?'chamado':'horário',desc:del.dataset.desc+' (lançado pelo administrador)'});await deleteDoc(doc(db,'users',del.dataset.uid,'adm',del.dataset.id));window.loadTeam()}catch(er){alert('Não foi possível apagar.')}return}
+  const xd=e.target.closest('.xDel');if(xd){xd.nextElementSibling.hidden=false;return}
+  const xn=e.target.closest('.xNo');if(xn){xn.closest('.xBox').hidden=true;return}
+  const xo=e.target.closest('.xOk');
+  if(xo){
+    const det=xo.closest('details'),uid=det.dataset.uid,nm=det.dataset.nome,mm=det.querySelector('.xMsg');
+    if(!isAdmin(user)||uid===user.uid)return;
+    if(det.querySelector('.xTxt').value.trim().toUpperCase()!=='EXCLUIR'){mm.textContent='Digite EXCLUIR para confirmar.';return}
+    try{
+      await audit({uid,nome:nm,acao:'excluir',tipo:'funcionário',desc:'Todos os dados do funcionário foram apagados'});
+      const am=await getDocs(collection(db,'users',uid,'adm'));for(const z of am.docs)await deleteDoc(z.ref);
+      await deleteDoc(doc(db,'users',uid,'priv','main')).catch(()=>{});
+      await deleteDoc(doc(db,'users',uid));
+      window.loadTeam();
+    }catch(er){mm.textContent='Não foi possível excluir. Confira as regras do Firestore.'}
+    return}
   const b=e.target.closest('.aAdd');if(!b||!isAdmin(user))return;
   const box=b.closest('.lan'),q=c=>box.querySelector(c),msg=q('.aMsg');
   const kind=q('.aK').value,d=q('.aD').value;
   const it={kind,d,by:user.email,ts:Date.now()};
   if(!d){msg.textContent='Escolha a data.';return}
   if(kind==='ch'){const l=q('.aL').value.trim();if(!l){msg.textContent='Digite o local do chamado.';return}it.l=l;const v=q('.aV').value;it.v=v===''?null:(parseFloat(v)||0)}
-  else{const en=q('.aE').value,sa=q('.aS').value;if(!en||!sa){msg.textContent='Preencha a entrada e a sa\u00edda.';return}it.e=en;it.s=sa;it.t=q('.aT').value}
-  try{await addDoc(collection(db,'users',box.dataset.uid,'adm'),it);msg.textContent='Lan\u00e7ado.';window.loadTeam()}catch(er){msg.textContent='N\u00e3o foi poss\u00edvel lan\u00e7ar. Confira as regras do Firestore.'}
+  else{const en=q('.aE').value,sa=q('.aS').value;if(!en||!sa){msg.textContent='Preencha a entrada e a sa\u00edda.';return}it.e=en;it.s=sa;it.t=q('.aT').value;const iv=q('.aI').value;it.i=iv===''?'':(parseInt(iv,10)||0)}
+  try{await addDoc(collection(db,'users',box.dataset.uid,'adm'),it);
+    const fd=d.split('-').reverse().join('/');
+    await audit({uid:box.dataset.uid,nome:box.dataset.nome,acao:'adicionar',tipo:kind==='ch'?'chamado':'horário',desc:(kind==='ch'?fd+' '+it.l:fd+' '+it.e+'–'+it.s+' ('+it.t+(it.i!==''?', intervalo '+it.i+' min':'')+')')+' (lançado pelo administrador)'}).catch(()=>{});
+    msg.textContent='Lançado.';window.loadTeam()}catch(er){msg.textContent='N\u00e3o foi poss\u00edvel lan\u00e7ar. Confira as regras do Firestore.'}
 });
 </script>
 </body>
