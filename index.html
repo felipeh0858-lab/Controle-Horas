@@ -221,13 +221,13 @@ function render(){
   let tv=0,tw=0,tx=0,tn=0,tvx=0;
   $('rows').innerHTML=list.map(({r,i})=>{const k=calcRow(r);tv+=k.v;tw+=k.w;tx+=k.x;tn+=k.vn;tvx+=k.vx;
     const d=r.d.split('-').reverse().slice(0,2).join('/');
-    return `<tr><td>${d}</td><td>${k.t}</td><td>${r.e}–${r.s}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td><button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button></td></tr>`}).join('');
+    return `<tr><td>${d}</td><td>${k.t}</td><td>${r.e}–${r.s}</td><td>${hm(k.w)}</td><td>${k.x?hm(k.x):'-'}</td><td class="v">${brl(k.v)}</td><td>${r.a?'<span class="hint">Admin</span>':`<button class="ghost" data-i="${i}" aria-label="Apagar dia ${d}">Apagar</button>`}</td></tr>`}).join('');
   $('empty').style.display=list.length?'none':'block';
   const cl=chList(),ctot=cl.reduce((a,o)=>a+o.h.v,0);
   $('mes').value=c.mes;$('cMes').value=c.mes;$('eMes').value=c.mes;$('cVal').placeholder='Padrão '+brl(c.cham);
   $('tC').textContent=cl.length;$('tCV').textContent=brl(ctot);
   $('cTot').textContent=cl.length+(cl.length===1?' chamado · ':' chamados · ')+brl(ctot);
-  $('cRows').innerHTML=cl.map(({h,i})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td>${esc(h.l||h.n||'')}</td><td class="v">${brl(h.v)}</td><td><button class="ghost" data-c="${i}" aria-label="Apagar chamado">Apagar</button></td></tr>`).join('');
+  $('cRows').innerHTML=cl.map(({h,i})=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td>${esc(h.l||h.n||'')}</td><td class="v">${brl(h.v)}</td><td>${h.a?'<span class="hint">Admin</span>':`<button class="ghost" data-c="${i}" aria-label="Apagar chamado">Apagar</button>`}</td></tr>`).join('');
   $('cEmpty').style.display=cl.length?'none':'block';
   $('vN').textContent=brl(tn);$('vX').textContent=brl(tvx);
   const pl=S.pay.map((p,i)=>({p,i})).filter(o=>o.p.m===c.mes);
@@ -291,7 +291,9 @@ function buildFull(){
 }
 $('pdf2').addEventListener('click',()=>{buildFull();window.print()});
 window.appState=()=>S;
-window.appLoad=(pub,priv)=>{S.cfg={...def,...((priv&&priv.cfg)||{})};S.rows=(pub&&pub.rows)||[];S.ch=(pub&&pub.ch)||[];S.pay=(priv&&priv.pay)||[];ids.forEach(k=>{$(k).value=S.cfg[k]});render()};
+window.appLoad=(pub,priv,adm)=>{S.cfg={...def,...((priv&&priv.cfg)||{})};S.rows=(pub&&pub.rows)||[];S.ch=(pub&&pub.ch)||[];S.pay=(priv&&priv.pay)||[];
+  (adm||[]).forEach(a=>{if(a.kind==='ch')S.ch.push({l:a.l||'',d:a.d,v:a.v==null?S.cfg.cham:a.v,a:a.id});else S.rows.push({d:a.d,t:a.t||'Normal',e:a.e,s:a.s,i:0,a:a.id})});
+  ids.forEach(k=>{$(k).value=S.cfg[k]});render()};
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
@@ -303,7 +305,7 @@ render();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,addDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const ADMINS=['felipeh0858@gmail.com','porathe013@gmail.com'];
 const app=initializeApp({apiKey:"AIzaSyAwggcZV7xP8C1kV35N_oFJT0OoafiWaS0",authDomain:"controle-horas-ebba7.firebaseapp.com",projectId:"controle-horas-ebba7",storageBucket:"controle-horas-ebba7.firebasestorage.app",messagingSenderId:"1068523290465",appId:"1:1068523290465:web:7f1e721a606723d5c60f20"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -324,8 +326,8 @@ onAuthStateChanged(auth,async u=>{
   $('quem').textContent=u.displayName||u.email;$('tabE').hidden=!isAdmin(u);
   $('sync').textContent='Carregando...';
   try{
-    const [p,v]=await Promise.all([getDoc(doc(db,'users',u.uid)),getDoc(doc(db,'users',u.uid,'priv','main'))]);
-    window.appLoad(p.exists()?p.data():null,v.exists()?v.data():null);loaded=true;$('sync').textContent='Salvo na nuvem';
+    const [p,v,am]=await Promise.all([getDoc(doc(db,'users',u.uid)),getDoc(doc(db,'users',u.uid,'priv','main')),getDocs(collection(db,'users',u.uid,'adm')).catch(()=>({docs:[]}))]);
+    window.appLoad(p.exists()?p.data():null,v.exists()?v.data():null,am.docs.map(d=>({id:d.id,...d.data()})));loaded=true;$('sync').textContent='Salvo na nuvem';
   }catch(e){$('sync').textContent='Não foi possível carregar. Verifique a internet e as regras do Firestore.'}
 });
 window.cloudSave=()=>{
@@ -334,7 +336,7 @@ window.cloudSave=()=>{
     const S=window.appState();
     try{
       await Promise.all([
-        setDoc(doc(db,'users',user.uid),{name:user.displayName||'',email:user.email,rows:S.rows,ch:S.ch,jor:S.cfg.jor,int:S.cfg.int,upd:Date.now()}),
+        setDoc(doc(db,'users',user.uid),{name:user.displayName||'',email:user.email,rows:S.rows.filter(r=>!r.a),ch:S.ch.filter(h=>!h.a),jor:S.cfg.jor,int:S.cfg.int,upd:Date.now()}),
         setDoc(doc(db,'users',user.uid,'priv','main'),{cfg:S.cfg,pay:S.pay})
       ]);$('sync').textContent='Salvo na nuvem';
     }catch(e){$('sync').textContent='Erro ao salvar. Verifique a internet.'}
@@ -342,23 +344,54 @@ window.cloudSave=()=>{
 };
 window.loadTeam=async()=>{
   if(!isAdmin(user))return;
-  const el=$('eqLista');el.textContent='Carregando...';
+  const el=$('eqLista');
+  const abertos=new Set([...el.querySelectorAll('details[open]')].map(x=>x.dataset.uid));
+  if(!el.innerHTML)el.textContent='Carregando...';
   try{
     const snap=await getDocs(collection(db,'users')),mes=window.appState().cfg.mes||'';
     const hm=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0');
+    const dd=d=>d.split('-').reverse().slice(0,2).join('/');
     const out=[];
-    snap.forEach(d=>{
+    for(const d of snap.docs){
       const p=d.data(),c={jor:p.jor||8,int:p.int==null?60:p.int,sal:0,dias:1,a50:0,a100:0};
-      const rows=(p.rows||[]).filter(r=>r.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1);
+      const am=await getDocs(collection(db,'users',d.id,'adm')).then(x=>x.docs.map(z=>({id:z.id,...z.data()}))).catch(()=>[]);
+      const rows=(p.rows||[]).map(r=>({...r})).concat(am.filter(a=>a.kind==='row').map(a=>({d:a.d,t:a.t,e:a.e,s:a.s,i:0,adm:1}))).filter(r=>r.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1);
       let w=0,x=0;
-      const lin=rows.map(r=>{const k=window.calcRow(r,c);w+=k.w;x+=k.x;return `<tr><td>${r.d.split('-').reverse().slice(0,2).join('/')}</td><td>${r.e}–${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.x)}</td></tr>`}).join('');
-      const chs=(p.ch||[]).filter(h=>h.d.startsWith(mes));
-      const chl=chs.map(h=>`<tr><td>${h.d.split('-').reverse().slice(0,2).join('/')}</td><td colspan="4">${esc(h.l||h.n||'')}</td></tr>`).join('');
-      out.push(`<details style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> · ${hm(w)} h · extras ${hm(x)} · ${chs.length} chamado(s)</summary><div class="scroll"><table><thead><tr><th>Dia</th><th>Horário</th><th>Tipo</th><th>Horas</th><th>Extras</th></tr></thead><tbody>${lin||'<tr><td colspan="5">Nenhum dia neste mês.</td></tr>'}</tbody></table></div>${chl?'<div class="scroll"><table><thead><tr><th>Chamados</th><th colspan="4">Local</th></tr></thead><tbody>'+chl+'</tbody></table></div>':''}</details>`);
-    });
-    el.innerHTML=out.join('')||'Nenhum funcionário ainda.';
-  }catch(e){el.textContent='Não foi possível carregar a equipe. Confira as regras do Firestore e o e-mail de administrador.'}
+      const lin=rows.map(r=>{const k=window.calcRow(r,c);w+=k.w;x+=k.x;return `<tr><td>${dd(r.d)}${r.adm?' (admin)':''}</td><td>${r.e}\u2013${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.x)}</td></tr>`}).join('');
+      const chs=(p.ch||[]).concat(am.filter(a=>a.kind==='ch')).filter(h=>h.d.startsWith(mes));
+      const chl=chs.map(h=>`<tr><td>${dd(h.d)}${h.kind?' (admin)':''}</td><td colspan="4">${esc(h.l||h.n||'')}</td></tr>`).join('');
+      const meus=am.filter(a=>a.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1).map(a=>`<tr><td>${dd(a.d)}</td><td colspan="3">${a.kind==='ch'?'Chamado: '+esc(a.l||''):'Hor\u00e1rio '+a.e+'\u2013'+a.s+' ('+(a.t==='Normal'?'normal':a.t)+')'}</td><td><button class="ghost aDel" data-uid="${d.id}" data-id="${a.id}">Apagar</button></td></tr>`).join('');
+      out.push(`<details data-uid="${d.id}" ${abertos.has(d.id)?'open':''} style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> \u00b7 ${hm(w)} h \u00b7 extras ${hm(x)} \u00b7 ${chs.length} chamado(s)</summary>
+<div class="scroll"><table><thead><tr><th>Dia</th><th>Hor\u00e1rio</th><th>Tipo</th><th>Horas</th><th>Extras</th></tr></thead><tbody>${lin||'<tr><td colspan="5">Nenhum dia neste m\u00eas.</td></tr>'}</tbody></table></div>
+${chl?'<div class="scroll"><table><thead><tr><th>Chamados</th><th colspan="4">Local</th></tr></thead><tbody>'+chl+'</tbody></table></div>':''}
+<h3 style="font-size:.92rem;margin:14px 0 6px">Lan\u00e7ar para esta pessoa</h3>
+<div class="lan" data-uid="${d.id}"><div class="grid">
+<label>O que lan\u00e7ar<select class="aK"><option value="ch">Chamado</option><option value="row">Hor\u00e1rio</option></select></label>
+<label>Data<input type="date" class="aD"></label>
+<label>Local (chamado)<input type="text" class="aL" maxlength="80"></label>
+<label>Valor do chamado (opcional)<input type="number" class="aV" min="0" step="0.01" inputmode="decimal"></label>
+<label>Entrada<input type="time" class="aE"></label>
+<label>Sa\u00edda<input type="time" class="aS"></label>
+<label>Tipo de pagamento<select class="aT"><option value="Normal">Hor\u00e1rio normal</option><option value="50%">50%</option><option value="100%">100%</option></select></label>
+</div><p style="margin:10px 0 0"><button class="aAdd">Lan\u00e7ar</button> <span class="hint aMsg"></span></p></div>
+${meus?'<div class="scroll"><table><thead><tr><th>Lan\u00e7ado por voc\u00ea</th><th colspan="3"></th><th></th></tr></thead><tbody>'+meus+'</tbody></table></div>':''}
+</details>`);
+    }
+    el.innerHTML=out.join('')||'Nenhum funcion\u00e1rio ainda.';
+  }catch(e){el.textContent='N\u00e3o foi poss\u00edvel carregar a equipe. Confira as regras do Firestore e o e-mail de administrador.'}
 };
+$('eqLista').addEventListener('click',async e=>{
+  const del=e.target.closest('.aDel');
+  if(del){try{await deleteDoc(doc(db,'users',del.dataset.uid,'adm',del.dataset.id));window.loadTeam()}catch(er){alert('N\u00e3o foi poss\u00edvel apagar.')}return}
+  const b=e.target.closest('.aAdd');if(!b||!isAdmin(user))return;
+  const box=b.closest('.lan'),q=c=>box.querySelector(c),msg=q('.aMsg');
+  const kind=q('.aK').value,d=q('.aD').value;
+  const it={kind,d,by:user.email,ts:Date.now()};
+  if(!d){msg.textContent='Escolha a data.';return}
+  if(kind==='ch'){const l=q('.aL').value.trim();if(!l){msg.textContent='Digite o local do chamado.';return}it.l=l;const v=q('.aV').value;it.v=v===''?null:(parseFloat(v)||0)}
+  else{const en=q('.aE').value,sa=q('.aS').value;if(!en||!sa){msg.textContent='Preencha a entrada e a sa\u00edda.';return}it.e=en;it.s=sa;it.t=q('.aT').value}
+  try{await addDoc(collection(db,'users',box.dataset.uid,'adm'),it);msg.textContent='Lan\u00e7ado.';window.loadTeam()}catch(er){msg.textContent='N\u00e3o foi poss\u00edvel lan\u00e7ar. Confira as regras do Firestore.'}
+});
 </script>
 </body>
 </html>
