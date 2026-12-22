@@ -2,14 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0B1120">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Controle de horas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22380%201050%20400%20470%22%20aria-hidden%3D%22true%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22lgf%22%20x1%3D%22385%22%20y1%3D%221100%22%20x2%3D%22775%22%20y2%3D%221450%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%234DA3D6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237FD0D4%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%2226%22%20stroke-miterlimit%3D%2210%22%3E%3Cpolyline%20points%3D%22762%2C1182%20580%2C1078%20397%2C1182%20397%2C1397%20580%2C1500%20762%2C1395%22%20stroke%3D%22url%28%23lgf%29%22%2F%3E%3Cpolyline%20points%3D%22712%2C1207%20580%2C1136%20446%2C1210%20446%2C1370%20580%2C1442%20712%2C1370%22%20stroke%3D%22%238ADCD8%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22580%22%20cy%3D%221293%22%20r%3D%2240%22%20fill%3D%22%2363BBD5%22%2F%3E%3Crect%20x%3D%22610%22%20y%3D%221280%22%20width%3D%2288%22%20height%3D%2227%22%20fill%3D%22%236EC4D6%22%2F%3E%3C%2Fsvg%3E">
 <meta name="claude:search" content="Aplicativo para anotar horas de trabalho por dia, com horário fixo, horas extras e adicionais de sábado, domingo, feriado e fim de ano. Calcula o valor do dia e o total a receber no mês a partir do valor mensal. Parecido com uma planilha de ponto ou calculadora de horas extras.">
 <style>
-:root{--bg:#f2f5f6;--card:#fff;--ink:#14232b;--mute:#5b6b73;--line:#d6dfe3;--acc:#0b6e66;--accink:#fff;--soft:#e3f1ef;--danger:#a32121;
+:root{--bg:#0B1120;--card:#123B58;--ink:#F1F5F9;--mute:#A9BFD1;--line:#2A5C82;--acc:#1676D2;--accink:#fff;--soft:#0f2f48;--danger:#ff8c8c;--cy:#42E8FF;--pos:#22C55E;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--card:#18242a;--ink:#e8f0f2;--mute:#9db0b8;--line:#2b3b43;--acc:#4fc3b6;--accink:#06201d;--soft:#173532;--danger:#ff8c8c}}
-:root[data-theme="dark"]{--bg:#10181c;--card:#18242a;--ink:#e8f0f2;--mute:#9db0b8;--line:#2b3b43;--acc:#4fc3b6;--accink:#06201d;--soft:#173532;--danger:#ff8c8c}
+:root[data-theme="light"]{--bg:#F1F5F9;--card:#fff;--ink:#0B1120;--mute:#4B6178;--line:#C9D6E2;--soft:#e6f1fb;--danger:#a32121;--cy:#0b6e8f;--pos:#15803d}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -25,7 +26,7 @@ label{display:flex;flex-direction:column;font-size:.82rem;color:var(--mute);gap:
 input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;width:100%}
 button{cursor:pointer;background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600;width:auto}
 button.ghost{background:transparent;color:var(--danger);border-color:var(--line);padding:4px 9px}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--cy);outline-offset:1px}
 .calc{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.9rem;color:var(--mute)}
 .calc b{color:var(--ink)}
 .scroll{overflow-x:auto}
@@ -50,10 +51,26 @@ td.v{font-weight:700}
 #login input{margin-bottom:10px}
 #login button{margin:0 6px 8px 0}
 @media print{body>#app,body>#login{display:none}body{background:#fff}#rel{display:block;color:#000;font-family:Arial,sans-serif;padding:0}#rel h1{font-size:18pt;margin:0 0 6px}#rel table{min-width:0;width:100%;border-collapse:collapse;margin-top:10px}#rel th,#rel td{border:1px solid #999;padding:6px;color:#000;text-align:left}#rel th:last-child,#rel td:last-child{text-align:right}#rel tfoot td{font-weight:700}#rel h2{font-size:13pt;margin:16px 0 4px}#rel table{font-size:10pt}#rel tr{break-inside:avoid}#rel h2{break-after:avoid}}
+h2{color:var(--cy)}
+.card{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.hero{background:linear-gradient(135deg,#123B58 0%,#0B1120 100%);border:1px solid #42E8FF;color:#F1F5F9}
+.hero #mesTxt{color:#42E8FF}
+.hero .big{color:#22C55E}
+.stat b,td.v{color:var(--pos)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{margin:0}
+.logo{width:42px;height:auto;flex:none}
+.top{align-items:center}
+.top button{margin-bottom:0}
+#login .logo{width:88px;display:block;margin:0 auto 10px}
+#login h1{text-align:center;margin:0 0 18px}
+#login .card{border-color:#42E8FF}
+@media print{#rel h1,#rel h2{color:#000}}
 </style>
 </head>
 <body>
 <div id="login">
+  <svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg1" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg1)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg>
   <h1>Controle de horas</h1>
   <section class="card">
     <h2>Entrar</h2>
@@ -67,7 +84,7 @@ td.v{font-weight:700}
 </div>
 <div id="app" hidden>
 <main>
-<div class="top"><h1>Controle de horas</h1><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
+<div class="top"><div class="brand"><svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg2" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg2)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg><h1>Controle de horas</h1></div><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
 <p class="hint" style="margin:0 0 12px"><span id="quem"></span> · <button id="sair" class="ghost" style="color:var(--ink)">Sair</button> <span id="sync"></span></p>
 
 <section class="hero" aria-live="polite">
@@ -300,7 +317,8 @@ window.appLoad=(pub,priv,adm)=>{S.cfg={...def,...((priv&&priv.cfg)||{})};S.rows=
 const rootEl=document.documentElement;
 const eff=()=>rootEl.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const lbl=()=>{$('tema').textContent=eff()==='dark'?'Tema claro':'Tema escuro'};
-try{const t=localStorage.getItem('horas-tema');if(t)rootEl.setAttribute('data-theme',t)}catch(e){}
+let t0=null;try{t0=localStorage.getItem('horas-tema')}catch(e){}
+rootEl.setAttribute('data-theme',t0||'dark');
 lbl();
 $('tema').addEventListener('click',()=>{const n=eff()==='dark'?'light':'dark';rootEl.setAttribute('data-theme',n);try{localStorage.setItem('horas-tema',n)}catch(e){}lbl()});
 render();
