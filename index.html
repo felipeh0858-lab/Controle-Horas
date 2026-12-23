@@ -394,7 +394,7 @@ window.loadTeam=async()=>{
       const lin=rows.map(r=>{const k=window.calcRow(r,c);w+=k.w;x+=k.x;return `<tr><td>${dd(r.d)}${r.adm?' (admin)':''}</td><td>${r.e}\u2013${r.s}</td><td>${k.t}</td><td>${hm(k.w)}</td><td>${hm(k.x)}</td></tr>`}).join('');
       const chs=(p.ch||[]).concat(am.filter(a=>a.kind==='ch')).filter(h=>h.d.startsWith(mes));
       const chl=chs.map(h=>`<tr><td>${dd(h.d)}${h.kind?' (admin)':''}</td><td colspan="4">${esc(h.l||h.n||'')}</td></tr>`).join('');
-      const meus=am.filter(a=>a.d.startsWith(mes)).sort((a,b)=>a.d<b.d?-1:1).map(a=>{const ds=a.kind==='ch'?'chamado '+dd(a.d)+' '+(a.l||''):'horário '+dd(a.d)+' '+a.e+'–'+a.s+(a.i!==''&&a.i!=null?' (intervalo '+a.i+' min)':'');return `<tr><td>${dd(a.d)}</td><td colspan="3">${a.kind==='ch'?'Chamado: '+esc(a.l||''):'Horário '+a.e+'–'+a.s+' ('+(a.t==='Normal'?'normal':a.t)+')'}</td><td><button class="ghost aDel" data-uid="${d.id}" data-id="${a.id}" data-nome="${esc(p.name||p.email||'')}" data-desc="${esc(ds)}">Apagar</button></td></tr>`}).join('');
+      const meus=am.slice().sort((a,b)=>a.d<b.d?1:-1).map(a=>{const ds=a.kind==='ch'?'chamado '+dd(a.d)+' '+(a.l||''):'horário '+dd(a.d)+' '+a.e+'–'+a.s+(a.i!==''&&a.i!=null?' (intervalo '+a.i+' min)':'');return `<tr><td>${a.d.split('-').reverse().join('/')}</td><td colspan="3">${a.kind==='ch'?'Chamado: '+esc(a.l||''):'Horário '+a.e+'–'+a.s+' ('+(a.t==='Normal'?'normal':a.t)+')'}</td><td><button class="ghost aDel" data-uid="${d.id}" data-id="${a.id}" data-nome="${esc(p.name||p.email||'')}" data-desc="${esc(ds)}">Apagar</button></td></tr>`}).join('');
       out.push(`<details data-uid="${d.id}" data-nome="${esc(p.name||p.email||'')}" ${abertos.has(d.id)?'open':''} style="margin-bottom:10px"><summary><b>${esc(p.name||p.email||d.id)}</b> \u00b7 ${hm(w)} h \u00b7 extras ${hm(x)} \u00b7 ${chs.length} chamado(s)</summary>
 <div class="scroll"><table><thead><tr><th>Dia</th><th>Hor\u00e1rio</th><th>Tipo</th><th>Horas</th><th>Extras</th></tr></thead><tbody>${lin||'<tr><td colspan="5">Nenhum dia neste m\u00eas.</td></tr>'}</tbody></table></div>
 ${chl?'<div class="scroll"><table><thead><tr><th>Chamados</th><th colspan="4">Local</th></tr></thead><tbody>'+chl+'</tbody></table></div>':''}
@@ -426,7 +426,10 @@ window.loadLog=async()=>{
 };
 $('eqLista').addEventListener('click',async e=>{
   const del=e.target.closest('.aDel');
-  if(del){try{await audit({uid:del.dataset.uid,nome:del.dataset.nome,acao:'excluir',tipo:del.dataset.desc.startsWith('chamado')?'chamado':'horário',desc:del.dataset.desc+' (lançado pelo administrador)'});await deleteDoc(doc(db,'users',del.dataset.uid,'adm',del.dataset.id));window.loadTeam()}catch(er){alert('Não foi possível apagar.')}return}
+  if(del){
+    try{await deleteDoc(doc(db,'users',del.dataset.uid,'adm',del.dataset.id))}catch(er){alert('Não foi possível apagar ('+(er.code||er.message)+'). Confira se as regras do Firestore estão publicadas.');return}
+    try{await audit({uid:del.dataset.uid,nome:del.dataset.nome,acao:'excluir',tipo:del.dataset.desc.startsWith('chamado')?'chamado':'horário',desc:del.dataset.desc+' (lançado pelo administrador)'})}catch(er){alert('O lançamento foi apagado, mas não foi possível registrar no Registro de alterações ('+(er.code||er.message)+'). Confira as regras do Firestore.')}
+    window.loadTeam();return}
   const xd=e.target.closest('.xDel');if(xd){xd.nextElementSibling.hidden=false;return}
   const xn=e.target.closest('.xNo');if(xn){xn.closest('.xBox').hidden=true;return}
   const xo=e.target.closest('.xOk');
