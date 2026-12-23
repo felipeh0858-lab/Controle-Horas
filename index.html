@@ -76,10 +76,13 @@ h2{color:var(--cy)}
   <section class="card">
     <h2>Entrar</h2>
     <button id="gBtn" style="width:100%;margin-bottom:12px">Entrar com Google</button>
+    <form id="lForm" autocomplete="on">
     <label>Nome (só para criar conta)<input type="text" id="lNome" autocomplete="name"></label>
-    <label>E-mail<input type="email" id="lEmail" autocomplete="email"></label>
-    <label>Senha<input type="password" id="lPass" autocomplete="current-password"></label>
-    <button id="eIn">Entrar</button><button id="eNew" class="ghost" style="color:var(--ink)">Criar conta</button><button id="eRes" class="ghost" style="color:var(--ink)">Esqueci a senha</button>
+    <label>E-mail<input type="email" id="lEmail" name="email" autocomplete="username"></label>
+    <label>Senha<input type="password" id="lPass" name="password" autocomplete="current-password"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="lLem" checked style="width:auto;margin:0"> Lembrar meu e-mail neste aparelho</label>
+    <button id="eIn" type="submit">Entrar</button><button id="eNew" type="button" class="ghost" style="color:var(--ink)">Criar conta</button><button id="eRes" type="button" class="ghost" style="color:var(--ink)">Esqueci a senha</button>
+    </form>
     <p class="hint" id="lMsg" role="status"></p>
   </section>
 </div>
@@ -87,6 +90,7 @@ h2{color:var(--cy)}
 <main>
 <div class="top"><div class="brand"><svg class="logo" viewBox="380 1050 400 470" aria-hidden="true"><defs><linearGradient id="lg2" x1="385" y1="1100" x2="775" y2="1450" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4DA3D6"/><stop offset="1" stop-color="#7FD0D4"/></linearGradient></defs><g fill="none" stroke-width="26" stroke-miterlimit="10"><polyline points="762,1182 580,1078 397,1182 397,1397 580,1500 762,1395" stroke="url(#lg2)"/><polyline points="712,1207 580,1136 446,1210 446,1370 580,1442 712,1370" stroke="#8ADCD8"/></g><circle cx="580" cy="1293" r="40" fill="#63BBD5"/><rect x="610" y="1280" width="88" height="27" fill="#6EC4D6"/></svg><h1>Chronix</h1></div><button id="tema" class="ghost" style="color:var(--ink)" aria-label="Alternar tema claro ou escuro">Tema escuro</button></div>
 <p class="hint" style="margin:0 0 12px"><span id="quem"></span> · <button id="sair" class="ghost" style="color:var(--ink)">Sair</button> <span id="sync"></span></p>
+<section class="card" id="verif" hidden><b>Falta verificar seu e-mail de administrador.</b><p class="hint">Enviamos um e-mail com um link de verificação. Abra o e-mail (olhe também o spam), toque no link e volte aqui.</p><button id="vOk">Já verifiquei</button> <button id="vRe" class="ghost" style="color:var(--ink)">Reenviar e-mail</button> <span class="hint" id="vMsg"></span></section>
 
 <section class="hero" aria-live="polite">
   <div id="mesTxt">Total a receber</div>
@@ -326,9 +330,9 @@ render();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,sendEmailVerification,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,collection,getDocs,addDoc,deleteDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const ADMINS=['felipeh0858@gmail.com','porathe013@gmail.com'];
+const ADMINS=['felipeh0858@gmail.com','guilherme@infoqualitytecnologia.com.br'];
 const app=initializeApp({apiKey:"AIzaSyAwggcZV7xP8C1kV35N_oFJT0OoafiWaS0",authDomain:"controle-horas-ebba7.firebaseapp.com",projectId:"controle-horas-ebba7",storageBucket:"controle-horas-ebba7.firebasestorage.app",messagingSenderId:"1068523290465",appId:"1:1068523290465:web:7f1e721a606723d5c60f20"});
 const auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
@@ -338,16 +342,22 @@ const msg=e=>{$('lMsg').textContent=typeof e==='string'?e:(e.code in erros?erros
 let user=null,loaded=false,timer=null;
 const audit=o=>addDoc(collection(db,'auditoria'),{by:user.email,byNome:user.displayName||user.email,ts:Date.now(),...o});
 window.logAct=(acao,tipo,desc)=>{if(user&&loaded)audit({uid:user.uid,nome:user.displayName||user.email,acao,tipo,desc}).catch(()=>{})};
-const isAdmin=u=>!!u&&!!u.email&&ADMINS.includes(u.email.toLowerCase());
+const isAdminMail=u=>!!u&&!!u.email&&ADMINS.includes(u.email.toLowerCase());
+const isAdmin=u=>isAdminMail(u)&&u.emailVerified;
 $('gBtn').addEventListener('click',()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(msg));
 $('eIn').addEventListener('click',()=>signInWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value).catch(msg));
-$('eNew').addEventListener('click',async()=>{try{const c=await createUserWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value);const n=$('lNome').value.trim();if(n)await updateProfile(c.user,{displayName:n})}catch(e){msg(e)}});
+$('eNew').addEventListener('click',async()=>{try{const c=await createUserWithEmailAndPassword(auth,$('lEmail').value.trim(),$('lPass').value);const n=$('lNome').value.trim();if(n)await updateProfile(c.user,{displayName:n});try{await sendEmailVerification(c.user)}catch(_){}}catch(e){msg(e)}});
 $('eRes').addEventListener('click',()=>{const m=$('lEmail').value.trim();if(!m){msg('Digite o e-mail primeiro.');return}sendPasswordResetEmail(auth,m).then(()=>msg('Enviamos um e-mail para criar uma nova senha.')).catch(msg)});
 $('sair').addEventListener('click',()=>signOut(auth));
+$('lForm').addEventListener('submit',e=>e.preventDefault());
+try{const e0=localStorage.getItem('chronix-email');if(e0)$('lEmail').value=e0}catch(_){}
+$('vOk').addEventListener('click',async()=>{try{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);if(auth.currentUser.emailVerified)location.reload();else $('vMsg').textContent='Ainda não consta como verificado. Toque no link do e-mail e tente de novo.'}catch(e){$('vMsg').textContent='Não foi possível conferir agora.'}});
+$('vRe').addEventListener('click',async()=>{try{await sendEmailVerification(auth.currentUser);$('vMsg').textContent='E-mail reenviado.'}catch(e){$('vMsg').textContent='Aguarde um pouco antes de reenviar.'}});
 onAuthStateChanged(auth,async u=>{
   user=u;loaded=false;$('login').hidden=!!u;$('app').hidden=!u;
   if(!u)return;
-  $('quem').textContent=u.displayName||u.email;$('tabE').hidden=!isAdmin(u);
+  $('quem').textContent=u.displayName||u.email;
+  try{if(u.email){if($('lLem').checked)localStorage.setItem('chronix-email',u.email);else localStorage.removeItem('chronix-email')}}catch(_){}$('tabE').hidden=!isAdmin(u);$('verif').hidden=!(isAdminMail(u)&&!u.emailVerified);
   $('sync').textContent='Carregando...';
   try{
     const [p,v,am]=await Promise.all([getDoc(doc(db,'users',u.uid)),getDoc(doc(db,'users',u.uid,'priv','main')),getDocs(collection(db,'users',u.uid,'adm')).catch(()=>({docs:[]}))]);
